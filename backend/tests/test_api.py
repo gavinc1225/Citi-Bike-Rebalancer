@@ -83,7 +83,8 @@ def test_plan_van(client):
     ],
 )
 def test_geocode(client, query, expected):
-    results = client.get("/api/geocode", params={"q": query}).json()
+    body = client.get("/api/geocode", params={"q": query}).json()
+    results = body["results"]
     assert results[0]["id"] == expected and len(results) <= 3
 
 

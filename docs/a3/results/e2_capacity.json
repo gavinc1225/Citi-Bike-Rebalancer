@@ -1,0 +1,47 @@
+{
+ "_meta": {
+  "generated_utc": "2026-12-02T18:28:43+00:00",
+  "git_sha": "ec2e6be"
+ },
+ "stations_with_capacity": 108,
+ "weekday AM peak 7-10": {
+  "stations": 108,
+  "abs_net_exceeds_capacity": 2,
+  "share": 0.019,
+  "worst": [
+   {
+    "station": "River St & 1 St",
+    "forecast_net": 51.4,
+    "capacity": 24
+   },
+   {
+    "station": "Grove St PATH",
+    "forecast_net": 77.9,
+    "capacity": 42
+   }
+  ]
+ },
+ "weekday PM peak 17-20": {
+  "stations": 108,
+  "abs_net_exceeds_capacity": 2,
+  "share": 0.019,
+  "worst": [
+   {
+    "station": "River St & 1 St",
+    "forecast_net": -45.1,
+    "capacity": 24
+   },
+   {
+    "station": "Grove St PATH",
+    "forecast_net": -65.5,
+    "capacity": 42
+   }
+  ]
+ },
+ "off-day midday 10-13": {
+  "stations": 108,
+  "abs_net_exceeds_capacity": 0,
+  "share": 0.0,
+  "worst": []
+ }
+}

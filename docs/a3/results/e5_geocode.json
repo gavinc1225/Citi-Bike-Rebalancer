@@ -1,0 +1,305 @@
+{
+ "_meta": {
+  "generated_utc": "2026-12-02T18:28:43+00:00",
+  "git_sha": "ec2e6be"
+ },
+ "queries": 50,
+ "dev_queries": 28,
+ "test_queries": 22,
+ "baseline_original_behavior": {
+  "threshold": 0.0,
+  "answerable": 40,
+  "top1_accuracy_unthresholded": 0.95,
+  "top3_recall": 0.975,
+  "answered_correctly": 0.95,
+  "abstained_on_answerable": 0.0,
+  "confident_but_wrong_on_answerable": 2,
+  "should_refuse": 10,
+  "false_confident_on_should_refuse": 9,
+  "false_confident_rate": 0.9
+ },
+ "threshold_only_dev": {
+  "threshold": 0.7,
+  "answerable": 22,
+  "top1_accuracy_unthresholded": 0.955,
+  "top3_recall": 0.955,
+  "answered_correctly": 0.864,
+  "abstained_on_answerable": 0.136,
+  "confident_but_wrong_on_answerable": 0,
+  "should_refuse": 6,
+  "false_confident_on_should_refuse": 1,
+  "false_confident_rate": 0.167
+ },
+ "threshold_only_heldout_test": {
+  "threshold": 0.7,
+  "answerable": 18,
+  "top1_accuracy_unthresholded": 0.944,
+  "top3_recall": 1.0,
+  "answered_correctly": 0.833,
+  "abstained_on_answerable": 0.111,
+  "confident_but_wrong_on_answerable": 1,
+  "should_refuse": 4,
+  "false_confident_on_should_refuse": 0,
+  "false_confident_rate": 0.0
+ },
+ "chosen_threshold_from_dev": 0.7,
+ "final_with_threshold_and_guards_all": {
+  "threshold": 0.7,
+  "answerable": 40,
+  "top1_accuracy_unthresholded": 0.975,
+  "top3_recall": 0.975,
+  "answered_correctly": 0.875,
+  "abstained_on_answerable": 0.125,
+  "confident_but_wrong_on_answerable": 0,
+  "should_refuse": 10,
+  "false_confident_on_should_refuse": 0,
+  "false_confident_rate": 0.0
+ },
+ "by_category": {
+  "abbreviation": {
+   "n": 10,
+   "top1_correct": 9,
+   "top3_correct": 10,
+   "confident_at_chosen_threshold": 8
+  },
+  "ambiguous": {
+   "n": 1,
+   "top1_correct": 1,
+   "top3_correct": 1,
+   "confident_at_chosen_threshold": 1
+  },
+  "exact": {
+   "n": 8,
+   "top1_correct": 8,
+   "top3_correct": 8,
+   "confident_at_chosen_threshold": 8
+  },
+  "format": {
+   "n": 3,
+   "top1_correct": 3,
+   "top3_correct": 3,
+   "confident_at_chosen_threshold": 3
+  },
+  "landmark_aliased": {
+   "n": 6,
+   "top1_correct": 6,
+   "top3_correct": 6,
+   "confident_at_chosen_threshold": 6
+  },
+  "landmark_unaliased": {
+   "n": 7,
+   "top1_correct": 7,
+   "top3_correct": 7,
+   "confident_at_chosen_threshold": 6
+  },
+  "nonsense": {
+   "n": 3,
+   "top1_correct": 0,
+   "top3_correct": 0,
+   "confident_at_chosen_threshold": 0
+  },
+  "out_of_area": {
+   "n": 7,
+   "top1_correct": 0,
+   "top3_correct": 0,
+   "confident_at_chosen_threshold": 0
+  },
+  "typo": {
+   "n": 5,
+   "top1_correct": 4,
+   "top3_correct": 4,
+   "confident_at_chosen_threshold": 3
+  }
+ },
+ "threshold_curve_dev": [
+  {
+   "threshold": 0.0,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.955,
+   "abstained_on_answerable": 0.0,
+   "confident_but_wrong_on_answerable": 1,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 5,
+   "false_confident_rate": 0.833
+  },
+  {
+   "threshold": 0.1,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.955,
+   "abstained_on_answerable": 0.0,
+   "confident_but_wrong_on_answerable": 1,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 5,
+   "false_confident_rate": 0.833
+  },
+  {
+   "threshold": 0.2,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.955,
+   "abstained_on_answerable": 0.0,
+   "confident_but_wrong_on_answerable": 1,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 4,
+   "false_confident_rate": 0.667
+  },
+  {
+   "threshold": 0.3,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.955,
+   "abstained_on_answerable": 0.045,
+   "confident_but_wrong_on_answerable": 0,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 4,
+   "false_confident_rate": 0.667
+  },
+  {
+   "threshold": 0.4,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.955,
+   "abstained_on_answerable": 0.045,
+   "confident_but_wrong_on_answerable": 0,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 3,
+   "false_confident_rate": 0.5
+  },
+  {
+   "threshold": 0.5,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.955,
+   "abstained_on_answerable": 0.045,
+   "confident_but_wrong_on_answerable": 0,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 3,
+   "false_confident_rate": 0.5
+  },
+  {
+   "threshold": 0.6,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.909,
+   "abstained_on_answerable": 0.091,
+   "confident_but_wrong_on_answerable": 0,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 3,
+   "false_confident_rate": 0.5
+  },
+  {
+   "threshold": 0.7,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.864,
+   "abstained_on_answerable": 0.136,
+   "confident_but_wrong_on_answerable": 0,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 1,
+   "false_confident_rate": 0.167
+  },
+  {
+   "threshold": 0.8,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.727,
+   "abstained_on_answerable": 0.273,
+   "confident_but_wrong_on_answerable": 0,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 1,
+   "false_confident_rate": 0.167
+  },
+  {
+   "threshold": 0.9,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.636,
+   "abstained_on_answerable": 0.364,
+   "confident_but_wrong_on_answerable": 0,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 0,
+   "false_confident_rate": 0.0
+  },
+  {
+   "threshold": 0.95,
+   "answerable": 22,
+   "top1_accuracy_unthresholded": 0.955,
+   "top3_recall": 0.955,
+   "answered_correctly": 0.591,
+   "abstained_on_answerable": 0.409,
+   "confident_but_wrong_on_answerable": 0,
+   "should_refuse": 6,
+   "false_confident_on_should_refuse": 0,
+   "false_confident_rate": 0.0
+  }
+ ],
+ "failures_at_chosen": [
+  {
+   "query": "grove street",
+   "category": "abbreviation",
+   "top": "Grove St PATH",
+   "top_score": 0.67,
+   "top_source": "tfidf",
+   "confident": false,
+   "top1_correct": true,
+   "top3_correct": true,
+   "answerable": true
+  },
+  {
+   "query": "city hall hoboken",
+   "category": "abbreviation",
+   "top": "City Hall - Washington St & 1 St",
+   "top_score": 0.635,
+   "top_source": "tfidf",
+   "confident": false,
+   "top1_correct": true,
+   "top3_correct": true,
+   "answerable": true
+  },
+  {
+   "query": "grvoe street",
+   "category": "typo",
+   "top": "7 St & Monroe St",
+   "top_score": 0.219,
+   "top_source": "tfidf",
+   "confident": false,
+   "top1_correct": false,
+   "top3_correct": false,
+   "answerable": true
+  },
+  {
+   "query": "exchnge place",
+   "category": "typo",
+   "top": "Exchange Pl",
+   "top_score": 0.583,
+   "top_source": "tfidf",
+   "confident": false,
+   "top1_correct": true,
+   "top3_correct": true,
+   "answerable": true
+  },
+  {
+   "query": "newport centre mall",
+   "category": "landmark_unaliased",
+   "top": "Newport PATH",
+   "top_score": 0.559,
+   "top_source": "tfidf",
+   "confident": false,
+   "top1_correct": true,
+   "top3_correct": true,
+   "answerable": true
+  }
+ ]
+}

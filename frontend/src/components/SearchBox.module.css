@@ -72,6 +72,12 @@
   z-index: 5;
 }
 
+.note {
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
 .option {
   display: flex;
   justify-content: space-between;

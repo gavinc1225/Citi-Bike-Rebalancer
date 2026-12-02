@@ -2,6 +2,7 @@ export type Role = "Commuter hub" | "Residential source" | "Mixed";
 export type Label = "surplus" | "deficit" | "balanced";
 export type Model = "hist" | "gbm";
 export type Mode = "rider" | "van";
+export type Source = "live" | "replay";
 export type Tab = "plan" | "activity" | "evidence";
 
 export interface LatLng {
@@ -24,6 +25,13 @@ export interface StationState {
   need: number;
   label: Label;
   actual_net: number | null;
+  /** Live mode only: current inventory from the GBFS feed. */
+  bikes?: number | null;
+  docks?: number | null;
+  capacity?: number | null;
+  expected_bikes?: number | null;
+  usable?: boolean;
+  excluded_reason?: string | null;
 }
 
 export interface StateResponse {
@@ -36,6 +44,17 @@ export interface StateResponse {
   threshold: number;
   counts: Record<Label, number>;
   stations: StationState[];
+  source?: Source;
+  feed_age_s?: number;
+  excluded_stations?: number;
+  sources_used?: SourceNote[];
+  sources_excluded?: SourceNote[];
+}
+
+export interface SourceNote {
+  id: string;
+  title: string;
+  reason: string;
 }
 
 export interface Step {
@@ -79,6 +98,11 @@ export interface PlanResponse {
   comparison: PlanAlt | null;
   explanation: string[];
   empty_reason: string | null;
+  reliability?: { level: "higher" | "medium" | "low"; note: string };
+  source?: Source;
+  feed_age_s?: number;
+  sources_used?: SourceNote[];
+  sources_excluded?: SourceNote[];
 }
 
 export interface PlanRequest extends LatLng {
@@ -89,6 +113,7 @@ export interface PlanRequest extends LatLng {
   moves: number;
   max_walk_km: number;
   van_capacity: number;
+  source: Source;
 }
 
 export interface GeocodeResult extends LatLng {
@@ -96,6 +121,13 @@ export interface GeocodeResult extends LatLng {
   name: string;
   score: number;
   source: "alias" | "tfidf";
+  confident: boolean;
+}
+
+export interface GeocodeResponse {
+  results: GeocodeResult[];
+  confident: boolean;
+  note: string | null;
 }
 
 export interface HourFlow {

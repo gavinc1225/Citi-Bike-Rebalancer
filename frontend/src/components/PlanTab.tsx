@@ -1,5 +1,5 @@
 import { REPLAY_MAX, REPLAY_MIN, hourLabel } from "../lib/format";
-import type { GeocodeResult, Mode, Model, PlanResponse, StateResponse, Totals } from "../types";
+import type { GeocodeResult, Mode, Model, PlanResponse, Source, StateResponse, Totals } from "../types";
 import { BikeIcon, VanIcon } from "./icons";
 import styles from "./PlanTab.module.css";
 import { SearchBox } from "./SearchBox";
@@ -15,6 +15,9 @@ export interface PlanTabProps {
   locating: boolean;
   hasStart: boolean;
 
+  source: Source;
+  onSource: (s: Source) => void;
+  liveNote: string | null;
   mode: Mode;
   onMode: (m: Mode) => void;
   date: string;
@@ -64,6 +67,17 @@ export function PlanTab(p: PlanTabProps) {
       {!p.hasStart && <p className={styles.hint}>Search, use your location, or click the map to drop a pin.</p>}
 
       <Segmented
+        label="Data source"
+        value={p.source}
+        onChange={p.onSource}
+        options={[
+          { value: "live", label: "Live now" },
+          { value: "replay", label: "Replay Sept 2026" },
+        ]}
+      />
+      {p.liveNote && p.source === "replay" && <p className={styles.liveNote}>{p.liveNote}</p>}
+
+      <Segmented
         label="Mode"
         value={p.mode}
         onChange={p.onMode}
@@ -73,6 +87,7 @@ export function PlanTab(p: PlanTabProps) {
         ]}
       />
 
+      {p.source === "replay" && (
       <div className={styles.timeRow}>
         <label className={styles.field}>
           <span className={styles.fieldLabel}>Date</span>
@@ -96,6 +111,7 @@ export function PlanTab(p: PlanTabProps) {
           </select>
         </label>
       </div>
+      )}
 
       <div className={styles.row}>
         <ChipGroup
@@ -104,6 +120,7 @@ export function PlanTab(p: PlanTabProps) {
           onChange={(v) => p.onWindow(Number(v))}
           options={WINDOWS.map((w) => ({ value: String(w), label: `${w} h` }))}
         />
+        {p.source === "replay" && (
         <ChipGroup
           label="Forecast model"
           value={p.model}
@@ -120,6 +137,7 @@ export function PlanTab(p: PlanTabProps) {
             },
           ]}
         />
+        )}
       </div>
 
       <StateLine state={p.state} />
@@ -139,6 +157,11 @@ export function PlanTab(p: PlanTabProps) {
 
       {plan && (
         <section className={styles.results} aria-label="Plan" aria-busy={p.planning}>
+          {plan.reliability && plan.reliability.level !== "higher" && !plan.empty_reason && (
+            <p className={styles.liveNote} role="note">
+              <strong>Lower confidence.</strong> {plan.reliability.note}
+            </p>
+          )}
           {plan.empty_reason ? (
             <div className={styles.empty}>{plan.empty_reason}</div>
           ) : (
@@ -185,6 +208,19 @@ export function PlanTab(p: PlanTabProps) {
 
 function StateLine({ state }: { state: StateResponse | null }) {
   if (!state) return <Skeleton height={18} width="70%" />;
+  if (state.source === "live") {
+    return (
+      <p className={styles.stateLine}>
+        <span className={styles.dotSurplus} aria-hidden="true" /> {state.counts.surplus} will overflow
+        <span className={styles.dotDeficit} aria-hidden="true" /> {state.counts.deficit} will run empty
+        <span className={styles.dotBalanced} aria-hidden="true" /> {state.counts.balanced} OK
+        <span className={styles.note}>
+          {" "}· live feed {Math.round(state.feed_age_s ?? 0)} s old
+          {state.excluded_stations ? ` · ${state.excluded_stations} stations skipped (not reporting)` : ""}
+        </span>
+      </p>
+    );
+  }
   const fellBack = state.model_requested === "gbm" && state.model_used === "hist";
   return (
     <p className={styles.stateLine}>

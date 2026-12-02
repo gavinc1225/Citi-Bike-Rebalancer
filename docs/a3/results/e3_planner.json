@@ -1,0 +1,524 @@
+{
+ "_meta": {
+  "generated_utc": "2026-12-02T18:28:43+00:00",
+  "git_sha": "ec2e6be"
+ },
+ "seed": 4150,
+ "points": {
+  "a2": 6,
+  "random": 100,
+  "fringe": 20
+ },
+ "scenarios": {
+  "AM peak, normal weekdays (Sept 24, 25, 29, 30)": {
+   "hist / value_per_minute": {
+    "plans": 424,
+    "useful_rate": 0.958,
+    "useful_rate_ci95": [
+     0.947,
+     0.968
+    ],
+    "mean_moves_per_plan": 6.98,
+    "minutes_per_useful_move": 11.2,
+    "useful_per_plan": 6.69,
+    "useful_per_hour": 5.36,
+    "empty_plan_share": 0.302,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "hist / nearest_first": {
+    "plans": 424,
+    "useful_rate": 0.728,
+    "useful_rate_ci95": [
+     0.703,
+     0.754
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 14.1,
+    "useful_per_plan": 7.28,
+    "useful_per_hour": 4.26,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.789
+   },
+   "gbm / value_per_minute": {
+    "plans": 424,
+    "useful_rate": 0.954,
+    "useful_rate_ci95": [
+     0.94,
+     0.967
+    ],
+    "mean_moves_per_plan": 6.97,
+    "minutes_per_useful_move": 11.6,
+    "useful_per_plan": 6.65,
+    "useful_per_hour": 5.16,
+    "empty_plan_share": 0.292,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "gbm / nearest_first": {
+    "plans": 424,
+    "useful_rate": 0.716,
+    "useful_rate_ci95": [
+     0.688,
+     0.742
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 14.3,
+    "useful_per_plan": 7.16,
+    "useful_per_hour": 4.2,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.767
+   },
+   "oracle / value_per_minute": {
+    "plans": 424,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 6.93,
+    "minutes_per_useful_move": 11.0,
+    "useful_per_plan": 6.93,
+    "useful_per_hour": 5.46,
+    "empty_plan_share": 0.165,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "oracle / nearest_first": {
+    "plans": 424,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 9.5,
+    "useful_per_plan": 10.0,
+    "useful_per_hour": 6.33,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 1.0
+   }
+  },
+  "AM peak, Sept 28 (demand drop)": {
+   "hist / value_per_minute": {
+    "plans": 106,
+    "useful_rate": 0.762,
+    "useful_rate_ci95": [
+     0.741,
+     0.784
+    ],
+    "mean_moves_per_plan": 6.98,
+    "minutes_per_useful_move": 14.1,
+    "useful_per_plan": 5.32,
+    "useful_per_hour": 4.27,
+    "empty_plan_share": 0.302,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "hist / nearest_first": {
+    "plans": 106,
+    "useful_rate": 0.382,
+    "useful_rate_ci95": [
+     0.348,
+     0.416
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 26.8,
+    "useful_per_plan": 3.82,
+    "useful_per_hour": 2.23,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.365
+   },
+   "gbm / value_per_minute": {
+    "plans": 106,
+    "useful_rate": 0.743,
+    "useful_rate_ci95": [
+     0.725,
+     0.764
+    ],
+    "mean_moves_per_plan": 6.98,
+    "minutes_per_useful_move": 14.7,
+    "useful_per_plan": 5.19,
+    "useful_per_hour": 4.09,
+    "empty_plan_share": 0.302,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "gbm / nearest_first": {
+    "plans": 106,
+    "useful_rate": 0.434,
+    "useful_rate_ci95": [
+     0.388,
+     0.482
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 23.2,
+    "useful_per_plan": 4.34,
+    "useful_per_hour": 2.58,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.385
+   },
+   "oracle / value_per_minute": {
+    "plans": 106,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 8.2,
+    "minutes_per_useful_move": 10.5,
+    "useful_per_plan": 8.2,
+    "useful_per_hour": 5.69,
+    "empty_plan_share": 0.057,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "oracle / nearest_first": {
+    "plans": 106,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 9.2,
+    "useful_per_plan": 10.0,
+    "useful_per_hour": 6.52,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 1.0
+   }
+  },
+  "PM peak, weekdays": {
+   "hist / value_per_minute": {
+    "plans": 530,
+    "useful_rate": 0.643,
+    "useful_rate_ci95": [
+     0.618,
+     0.669
+    ],
+    "mean_moves_per_plan": 9.27,
+    "minutes_per_useful_move": 17.9,
+    "useful_per_plan": 5.97,
+    "useful_per_hour": 3.35,
+    "empty_plan_share": 0.019,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "hist / nearest_first": {
+    "plans": 530,
+    "useful_rate": 0.451,
+    "useful_rate_ci95": [
+     0.419,
+     0.481
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 21.1,
+    "useful_per_plan": 4.51,
+    "useful_per_hour": 2.85,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.499
+   },
+   "gbm / value_per_minute": {
+    "plans": 530,
+    "useful_rate": 0.677,
+    "useful_rate_ci95": [
+     0.653,
+     0.699
+    ],
+    "mean_moves_per_plan": 9.56,
+    "minutes_per_useful_move": 16.1,
+    "useful_per_plan": 6.48,
+    "useful_per_hour": 3.72,
+    "empty_plan_share": 0.017,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "gbm / nearest_first": {
+    "plans": 530,
+    "useful_rate": 0.488,
+    "useful_rate_ci95": [
+     0.458,
+     0.518
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 18.3,
+    "useful_per_plan": 4.88,
+    "useful_per_hour": 3.27,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.565
+   },
+   "oracle / value_per_minute": {
+    "plans": 530,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 9.75,
+    "minutes_per_useful_move": 9.5,
+    "useful_per_plan": 9.75,
+    "useful_per_hour": 6.29,
+    "empty_plan_share": 0.017,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "oracle / nearest_first": {
+    "plans": 530,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 8.0,
+    "useful_per_plan": 10.0,
+    "useful_per_hour": 7.54,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 1.0
+   }
+  },
+  "Off-day midday (Sept 26-27)": {
+   "hist / value_per_minute": {
+    "plans": 212,
+    "useful_rate": 0.063,
+    "useful_rate_ci95": [
+     0.053,
+     0.073
+    ],
+    "mean_moves_per_plan": 6.26,
+    "minutes_per_useful_move": 149.8,
+    "useful_per_plan": 0.4,
+    "useful_per_hour": 0.4,
+    "empty_plan_share": 0.075,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "hist / nearest_first": {
+    "plans": 212,
+    "useful_rate": 0.094,
+    "useful_rate_ci95": [
+     0.083,
+     0.106
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 104.2,
+    "useful_per_plan": 0.94,
+    "useful_per_hour": 0.58,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.045
+   },
+   "gbm / value_per_minute": {
+    "plans": 212,
+    "useful_rate": 0.17,
+    "useful_rate_ci95": [
+     0.14,
+     0.199
+    ],
+    "mean_moves_per_plan": 6.21,
+    "minutes_per_useful_move": 53.0,
+    "useful_per_plan": 1.06,
+    "useful_per_hour": 1.13,
+    "empty_plan_share": 0.142,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "gbm / nearest_first": {
+    "plans": 212,
+    "useful_rate": 0.123,
+    "useful_rate_ci95": [
+     0.104,
+     0.143
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 77.3,
+    "useful_per_plan": 1.23,
+    "useful_per_hour": 0.78,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.092
+   },
+   "oracle / value_per_minute": {
+    "plans": 212,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 7.95,
+    "minutes_per_useful_move": 7.3,
+    "useful_per_plan": 7.95,
+    "useful_per_hour": 8.21,
+    "empty_plan_share": 0.094,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "oracle / nearest_first": {
+    "plans": 212,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 8.7,
+    "useful_per_plan": 10.0,
+    "useful_per_hour": 6.92,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 1.0
+   }
+  },
+  "Off-day midday, leave-one-day-out (Sept 12, 13, 19, 20)": {
+   "hist / value_per_minute": {
+    "plans": 424,
+    "useful_rate": 0.329,
+    "useful_rate_ci95": [
+     0.314,
+     0.345
+    ],
+    "mean_moves_per_plan": 6.65,
+    "minutes_per_useful_move": 30.6,
+    "useful_per_plan": 2.19,
+    "useful_per_hour": 1.96,
+    "empty_plan_share": 0.073,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "hist / nearest_first": {
+    "plans": 424,
+    "useful_rate": 0.267,
+    "useful_rate_ci95": [
+     0.258,
+     0.277
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 36.3,
+    "useful_per_plan": 2.67,
+    "useful_per_hour": 1.65,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 0.259
+   },
+   "oracle / value_per_minute": {
+    "plans": 424,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 8.98,
+    "minutes_per_useful_move": 8.7,
+    "useful_per_plan": 8.98,
+    "useful_per_hour": 6.89,
+    "empty_plan_share": 0.035,
+    "fringe_empty_plan_share": 1.0,
+    "fringe_useful_rate": null
+   },
+   "oracle / nearest_first": {
+    "plans": 424,
+    "useful_rate": 1.0,
+    "useful_rate_ci95": [
+     1.0,
+     1.0
+    ],
+    "mean_moves_per_plan": 10.0,
+    "minutes_per_useful_move": 7.7,
+    "useful_per_plan": 10.0,
+    "useful_per_hour": 7.82,
+    "empty_plan_share": 0.0,
+    "fringe_empty_plan_share": 0.0,
+    "fringe_useful_rate": 1.0
+   }
+  }
+ },
+ "equity": {
+  "scenario": "AM peak, normal weekdays (Sept 24, 25, 29, 30)",
+  "shares": {
+   "region": {
+    "Hoboken (HB)": {
+     "stations": 31,
+     "share_of_planned_moves": 0.162,
+     "share_of_actual_imbalance": 0.382
+    },
+    "Jersey City (JC)": {
+     "stations": 77,
+     "share_of_planned_moves": 0.838,
+     "share_of_actual_imbalance": 0.618
+    }
+   },
+   "role": {
+    "Commuter hub": {
+     "stations": 20,
+     "share_of_planned_moves": 0.328,
+     "share_of_actual_imbalance": 0.431
+    },
+    "Residential source": {
+     "stations": 75,
+     "share_of_planned_moves": 0.5,
+     "share_of_actual_imbalance": 0.495
+    },
+    "Mixed": {
+     "stations": 13,
+     "share_of_planned_moves": 0.172,
+     "share_of_actual_imbalance": 0.075
+    }
+   }
+  },
+  "stations_with_mean_deficit_5_or_more": 35,
+  "of_which_never_chosen_as_dropoff": 22,
+  "never_served_examples": [
+   {
+    "station": "12 St & Sinatra Dr N",
+    "mean_actual_net": -18.8
+   },
+   {
+    "station": "Liberty Light Rail",
+    "mean_actual_net": -11.5
+   },
+   {
+    "station": "Monmouth & 6th",
+    "mean_actual_net": -11.2
+   },
+   {
+    "station": "Pacific Ave & Communipaw Ave",
+    "mean_actual_net": -10.5
+   },
+   {
+    "station": "7 St & Monroe St",
+    "mean_actual_net": -10.0
+   }
+  ]
+ },
+ "failure_causes_value_per_minute_hist": {
+  "useful": 6645,
+  "not useful": 3298,
+  "dropoff: predicted deficit never happened": 1288,
+  "pickup: surplus already used by an earlier move": 618,
+  "pickup: predicted surplus never happened": 1886,
+  "dropoff: deficit already filled by an earlier move": 254
+ },
+ "pickup_forecast_miss_by_role": {
+  "Commuter hub": {
+   "pickups": 2805,
+   "share_without_real_surplus": 0.068
+  },
+  "Mixed": {
+   "pickups": 2729,
+   "share_without_real_surplus": 0.269
+  },
+  "Residential source": {
+   "pickups": 4409,
+   "share_without_real_surplus": 0.218
+  }
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "_meta": {
+  "generated_utc": "2026-12-02T18:28:43+00:00",
+  "git_sha": "ec2e6be"
+ },
+ "command": "pytest tests/test_boundaries.py tests/test_live.py",
+ "result_line": "39 passed, 1 warning in 2.97s",
+ "passed": 39,
+ "failed": 0
+}

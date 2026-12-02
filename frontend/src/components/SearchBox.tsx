@@ -16,6 +16,9 @@ interface Props {
 
 export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, locating }: Props) {
   const [results, setResults] = useState<GeocodeResult[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  const [confident, setConfident] = useState(true);
+  const [touched, setTouched] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const query = useDebounced(value.trim(), 150);
@@ -24,17 +27,24 @@ export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, loc
   useEffect(() => {
     if (!open || query.length < 2) {
       setResults([]);
+      setNote(null);
       return;
     }
     const ctrl = new AbortController();
     api
       .geocode(query, ctrl.signal)
       .then((r) => {
-        setResults(r);
+        setResults(r.results);
+        setNote(r.note);
+        setConfident(r.confident);
+        setTouched(false);
         setActive(0);
       })
       .catch((err) => {
-        if (!isAbort(err)) setResults([]);
+        if (!isAbort(err)) {
+          setResults([]);
+          setNote(null);
+        }
       });
     return () => ctrl.abort();
   }, [query, open]);
@@ -45,7 +55,7 @@ export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, loc
     setResults([]);
   };
 
-  const showList = open && results.length > 0;
+  const showList = open && (results.length > 0 || note !== null);
 
   return (
     <div className={styles.wrap}>
@@ -73,16 +83,19 @@ export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, loc
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
           onKeyDown={(e) => {
             if (!showList) return;
-            if (e.key === "ArrowDown") {
+            if (e.key === "ArrowDown" && results.length) {
               e.preventDefault();
+              setTouched(true);
               setActive((a) => (a + 1) % results.length);
-            } else if (e.key === "ArrowUp") {
+            } else if (e.key === "ArrowUp" && results.length) {
               e.preventDefault();
+              setTouched(true);
               setActive((a) => (a - 1 + results.length) % results.length);
             } else if (e.key === "Enter") {
               e.preventDefault();
+              // A low-confidence guess is never auto-picked: the user must arrow to it or click it.
               const r = results[active];
-              if (r) pick(r);
+              if (r && (confident || touched)) pick(r);
             } else if (e.key === "Escape") {
               setOpen(false);
             }
@@ -106,6 +119,11 @@ export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, loc
       </div>
       {showList && (
         <ul id={listId} role="listbox" className={styles.list}>
+          {note && (
+            <li role="presentation" className={styles.note}>
+              {note}
+            </li>
+          )}
           {results.map((r, i) => (
             <li
               key={r.id}
@@ -118,7 +136,7 @@ export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, loc
               onMouseEnter={() => setActive(i)}
             >
               <span className={styles.optionName}>{r.name}</span>
-              <span className={styles.optionMeta}>{r.source === "alias" ? "landmark" : `match ${Math.round(r.score * 100)}%`}</span>
+              <span className={styles.optionMeta}>{r.source === "alias" ? "landmark" : r.confident ? `match ${Math.round(r.score * 100)}%` : "unsure"}</span>
             </li>
           ))}
         </ul>

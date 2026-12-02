@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from app.constants import LABEL_THRESHOLD, TEST_END, TEST_START, is_offday
 from app.data import load
+from app.live import LiveSnapshot
 
 Model = Literal["hist", "gbm"]
 
@@ -37,6 +40,13 @@ class StationForecast:
     need: int  # round(net): positive = surplus to pick up, negative = deficit to fill
     label: str
     actual_net: int | None
+    # Live mode only (None in replay): current inventory from the GBFS feed.
+    bikes: int | None = None
+    docks: int | None = None
+    capacity: int | None = None
+    expected_bikes: float | None = None
+    usable: bool = True
+    excluded_reason: str | None = None
 
 
 @dataclass
@@ -45,6 +55,8 @@ class WindowForecast:
     model_used: Model
     rows: dict[str, StationForecast]
     has_actual: bool
+    source: str = "replay"  # "replay" (Sept trip data) or "live" (GBFS inventory + forecast flow)
+    feed_age_s: float | None = None
 
     def need(self) -> dict[str, int]:
         return {sid: r.need for sid, r in self.rows.items()}
@@ -100,3 +112,66 @@ def forecast_window(at: datetime, window: int, model: Model = "hist") -> WindowF
         # round() is round-half-to-even, the same as the numpy rounding the A2 experiments used.
         rows[sid] = StationForecast(dep, arr, net, int(round(net)), label_for(net), actual)
     return WindowForecast(hours, model_used, rows, has_actual)
+
+
+# ------------------------------------------------------------------ live mode (GBFS inventory)
+
+NY = ZoneInfo("America/New_York")
+
+
+def now_ny() -> datetime:
+    """Current wall-clock time in New York as a naive datetime (the demand profiles use local hours)."""
+    return datetime.now(NY).replace(tzinfo=None)
+
+
+def live_need(bikes: int, docks: int, capacity: int, net: float, band: int = LABEL_THRESHOLD) -> int:
+    """Bikes to move, given what is physically at the station now plus the forecast net flow.
+
+    expected = bikes + net. A station is in trouble when it will end the window above
+    capacity - band (overflow) or below band (running empty). The need can never exceed the bikes
+    actually there to pick up (surplus) or the docks actually free to receive (deficit).
+    """
+    band = min(band, capacity // 3)
+    expected = bikes + net
+    high = capacity - band
+    if expected > high:
+        return min(bikes, math.ceil(expected - high))
+    if expected < band:
+        return -min(docks, math.ceil(band - expected))
+    return 0
+
+
+def _weighted_hours(now: datetime, window: int) -> list[tuple[datetime, float]]:
+    """The `window` hours starting now, weighting the partial current hour by what is left of it."""
+    start = now.replace(minute=0, second=0, microsecond=0)
+    left = 1 - (now.minute + now.second / 60) / 60
+    hours = [(start, left)] + [(start + timedelta(hours=i), 1.0) for i in range(1, window)]
+    hours.append((start + timedelta(hours=window), 1 - left))
+    return hours
+
+
+def live_forecast(snapshot: LiveSnapshot, now: datetime, window: int) -> WindowForecast:
+    b = load()
+    weighted = _weighted_hours(now, window)
+    rows: dict[str, StationForecast] = {}
+    for sid in b.ids:
+        dep = arr = 0.0
+        for h, w in weighted:
+            d, a, _ = b.hist[sid][int(is_offday(h.date()))][h.hour]
+            dep += w * d
+            arr += w * a
+        net = arr - dep
+        live = snapshot.stations.get(sid)
+        if live is None or not live.usable:
+            reason = live.excluded_reason if live else "missing from the live feed"
+            rows[sid] = StationForecast(dep, arr, net, 0, "balanced", None, usable=False, excluded_reason=reason)
+            continue
+        need = live_need(live.bikes, live.docks, live.capacity, net)
+        label = "surplus" if need > 0 else "deficit" if need < 0 else "balanced"
+        rows[sid] = StationForecast(
+            dep, arr, net, need, label, None,
+            bikes=live.bikes, docks=live.docks, capacity=live.capacity,
+            expected_bikes=live.bikes + net,
+        )
+    hours = window_hours(now, window)
+    return WindowForecast(hours, "hist", rows, False, source="live", feed_age_s=snapshot.feed_age_s)

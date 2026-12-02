@@ -17,6 +17,20 @@ from pathlib import Path
 ALIASES_PATH = Path(__file__).with_name("aliases.json")
 NGRAM_MIN, NGRAM_MAX = 2, 4
 
+# Chosen on the dev half of the A3 geocode test set (evaluation/geocode_eval.py): below this score a
+# character-n-gram match is shown as "closest stations", never as a confident match.
+MIN_CONFIDENT_SCORE = 0.7
+# A3 failure analysis: queries that name another city/borough still matched in-area street names
+# ("washington st brooklyn" -> Washington St, 0.82). Such queries are refused instead.
+OUT_OF_AREA = re.compile(
+    r"\b(brooklyn|manhattan|queens|bronx|staten island|newark|new york|nyc|times square|penn station|"
+    r"central park|empire state|bayonne|harrison|kearny|union city|weehawken)\b"
+)
+# A3 failure analysis: "city hall hoboken" returned Jersey City's City Hall first. A city word in the query
+# now favours that city's stations (ids start with JC / HB).
+PLACE_HINTS = {"hoboken": "HB", "jersey city": "JC"}
+HINT_MATCH, HINT_MISMATCH = 1.25, 0.75
+
 Vector = dict[str, float]
 
 
@@ -64,9 +78,12 @@ class Grounder:
         qv = self._query_vector(normalize(query))
         return [sum(w * vec.get(g, 0.0) for g, w in qv.items()) for vec in self.vectors]
 
-    def search(self, query: str, k: int = 3) -> list[dict]:
+    def search(self, query: str, k: int = 3, guards: bool = True) -> list[dict]:
+        """Top-k stations. With guards=False this is the original A2 behaviour (used as the evaluation baseline)."""
         q = normalize(query)
         if not q:
+            return []
+        if guards and OUT_OF_AREA.search(q):
             return []
         results: list[dict] = []
         # Longest alias contained in the query wins, so "near hoboken terminal" still resolves.
@@ -74,14 +91,22 @@ class Grounder:
         for alias in hits:
             sid = self.aliases[alias]
             if all(r["id"] != sid for r in results):
-                results.append({"id": sid, "name": self.names[self.ids.index(sid)], "score": 1.0, "source": "alias"})
+                results.append({"id": sid, "name": self.names[self.ids.index(sid)], "score": 1.0, "source": "alias",
+                                "confident": True})
         scores = self.scores(q)
+        if guards:
+            hints = [prefix for place, prefix in PLACE_HINTS.items() if place in q]
+            if hints:
+                scores = [
+                    min(1.0, sc * (HINT_MATCH if self.ids[i].startswith(tuple(hints)) else HINT_MISMATCH))
+                    for i, sc in enumerate(scores)
+                ]
         for i in sorted(range(len(scores)), key=lambda j: -scores[j]):
             if len(results) >= k or scores[i] <= 0:
                 break
             if all(r["id"] != self.ids[i] for r in results):
                 results.append({"id": self.ids[i], "name": self.names[i], "score": round(scores[i], 3),
-                                "source": "tfidf"})
+                                "source": "tfidf", "confident": scores[i] >= MIN_CONFIDENT_SCORE})
         return results[:k]
 
 
@@ -90,3 +115,7 @@ def default_grounder() -> Grounder:
     from app.data import load
 
     return Grounder({s["id"]: s["name"] for s in load().stations}, json.loads(ALIASES_PATH.read_text()))
+
+
+def is_out_of_area(query: str) -> bool:
+    return bool(OUT_OF_AREA.search(normalize(query)))

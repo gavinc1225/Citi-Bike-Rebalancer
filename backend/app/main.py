@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
@@ -12,11 +13,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app import forecast
-from app.constants import DEFAULT_MAX_WALK_KM, LABEL_THRESHOLD
+from app import forecast, live, sources
+from app.constants import DEFAULT_MAX_WALK_KM, LABEL_THRESHOLD, is_offday
 from app.data import load
 from app.geo import haversine_km
-from app.grounding import default_grounder
+from app.grounding import default_grounder, is_out_of_area
 from app.planner import (
     DRIVE_KMH,
     Move,
@@ -30,6 +31,7 @@ from app.planner import (
 )
 
 REPLAY_START, REPLAY_END = datetime(2026, 9, 1), datetime(2026, 10, 1)
+REPLAY_PERIOD = "2026-09"
 MODEL_LABEL = {"hist": "historical average", "gbm": "gradient boosting"}
 
 
@@ -73,6 +75,49 @@ def _window_text(hours: list[datetime]) -> str:
     return f"{start:%a %b} {start.day}, {fmt(start)}–{fmt(end)}"
 
 
+# Reliability tiers come from the A3 planner evaluation (docs/a3/results/e3_planner.json): share of planned
+# moves that helped on what actually happened, by when the plan is for.
+def _reliability(start: datetime) -> dict:
+    hour = start.hour
+    if is_offday(start.date()):
+        return {"level": "low", "note": "Weekends and holidays: in testing only about 1 in 3 planned moves helped. "
+                "Treat this as a rough guide and check the station before moving bikes."}
+    if 6 <= hour <= 9:
+        return {"level": "higher", "note": "Weekday morning peak: in testing about 96% of planned moves helped."}
+    if 16 <= hour <= 19:
+        return {"level": "medium", "note": "Weekday evening peak: in testing about 64% of planned moves helped. "
+                "Check the station before moving bikes."}
+    return {"level": "low", "note": "Outside the weekday commute peaks this forecast was not tested. "
+            "Treat this as a rough guide and check the station before moving bikes."}
+
+
+def _log_event(**fields: object) -> None:
+    """One structured JSON line per request of interest. Never include coordinates or other personal data."""
+    print(json.dumps({"event": "rebalancer", **fields}, separators=(",", ":")), flush=True)
+
+
+def _live_or_503(context: str) -> live.LiveSnapshot:
+    try:
+        return live.get_snapshot()
+    except live.FeedUnavailable as exc:
+        _log_event(kind=context, source="live", status=503, reason=str(exc))
+        raise HTTPException(503, f"Live data unavailable: {exc}. Use Replay mode instead.") from exc
+
+
+def _live_sources(snap: live.LiveSnapshot) -> dict:
+    out = sources.describe(
+        [sources.GBFS_INFO, sources.live_status_source(snap.feed_age_s)], sources.REGION, sources.LIVE_PERIOD
+    )
+    # The Sept 2026 trip data fails the strict period rule for a live request. We restrict instead of exclude:
+    # it is used only as a labelled historical demand prior (see docs/a3, risk R2).
+    out["sources_restricted"] = [{
+        "id": sources.TRIP_DATA.source_id,
+        "title": sources.TRIP_DATA.title,
+        "reason": "period 2026-09 differs from a live request: used only as a labelled historical demand prior",
+    }]
+    return out
+
+
 @app.get("/api/stations")
 def stations() -> list[dict]:
     return load().stations
@@ -108,6 +153,47 @@ def state(
         "threshold": LABEL_THRESHOLD,
         "counts": counts,
         "stations": rows,
+    }
+
+
+@app.get("/api/live/state")
+def live_state(window: int = Query(3, ge=1, le=12)) -> dict:
+    """Live GBFS inventory combined with the forecast flow: which stations will overflow / run empty."""
+    snap = _live_or_503("live_state")
+    fc = forecast.live_forecast(snap, forecast.now_ny(), window)
+    rows = [
+        {
+            "id": sid,
+            "forecast_net": _num(r.net),
+            "forecast_dep": _num(r.dep),
+            "forecast_arr": _num(r.arr),
+            "need": r.need,
+            "label": r.label,
+            "actual_net": None,
+            "bikes": r.bikes,
+            "docks": r.docks,
+            "capacity": r.capacity,
+            "expected_bikes": _num(r.expected_bikes) if r.expected_bikes is not None else None,
+            "usable": r.usable,
+            "excluded_reason": r.excluded_reason,
+        }
+        for sid, r in fc.rows.items()
+    ]
+    return {
+        "source": "live",
+        "at": fc.hours[0].isoformat(),
+        "window": window,
+        "model_requested": "hist",
+        "model_used": "hist",
+        "gbm_available": False,
+        "has_actual": False,
+        "threshold": LABEL_THRESHOLD,
+        "counts": fc.counts(),
+        "feed_age_s": round(snap.feed_age_s, 1),
+        "feed_updated": snap.last_updated,
+        "excluded_stations": len(snap.excluded),
+        "stations": rows,
+        **_live_sources(snap),
     }
 
 
@@ -157,9 +243,19 @@ def day(date_: date = Query(date(2026, 9, 29), alias="date")) -> dict:
 
 
 @app.get("/api/geocode")
-def geocode(q: str = Query(..., min_length=1, max_length=100)) -> list[dict]:
+def geocode(q: str = Query(..., min_length=1, max_length=100)) -> dict:
+    """Match free text to a station. `confident` is False when the best match is only a closest guess."""
     st = load().by_id
-    return [{**r, "lat": st[r["id"]]["lat"], "lng": st[r["id"]]["lng"]} for r in default_grounder().search(q, k=3)]
+    results = [{**r, "lat": st[r["id"]]["lat"], "lng": st[r["id"]]["lng"]} for r in default_grounder().search(q, k=3)]
+    if is_out_of_area(q):
+        note = "That looks outside Jersey City and Hoboken. Tap the map to drop a pin instead."
+    elif not results:
+        note = "No match. Try a station or landmark name, or tap the map."
+    elif not results[0]["confident"]:
+        note = "No close match. Closest stations (check before choosing):"
+    else:
+        note = None
+    return {"results": results, "confident": bool(results and results[0]["confident"]), "note": note}
 
 
 @app.get("/api/evidence")
@@ -186,6 +282,7 @@ class PlanRequest(BaseModel):
     moves: int = Field(10, ge=1, le=40)
     max_walk_km: float = Field(DEFAULT_MAX_WALK_KM, gt=0, le=5)
     van_capacity: int = Field(20, ge=1, le=60)
+    source: Literal["replay", "live"] = "replay"
 
 
 def _step_dict(step: Step) -> dict:
@@ -223,14 +320,21 @@ def _rider_plan(req: PlanRequest, fc: forecast.WindowForecast, need: dict[str, i
     explanation = [_forecast_line(fc)]
     empty_reason = None
     if not vpm:
-        empty_reason = (
-            f"No surplus stations within {req.max_walk_km:g} km of you at this time — try a larger window"
-            if not reachable else "No deficit stations need bikes in this window."
-        )
+        if fc.source == "live":
+            empty_reason = (
+                f"No station within {req.max_walk_km:g} km of you is about to overflow, so there is nothing to pick up "
+                "nearby right now. Try another spot or check again later."
+                if not reachable else "No station is about to run short of bikes, so there is nowhere to take them."
+            )
+        else:
+            empty_reason = (
+                f"No surplus stations within {req.max_walk_km:g} km of you at this time — try a larger window"
+                if not reachable else "No deficit stations need bikes in this window."
+            )
     else:
         explanation.append(f"{len(reachable)} surplus station{'s' if len(reachable) != 1 else ''} "
                            f"within a {req.max_walk_km:g} km walk of your start.")
-        explanation.append(_first_move_line(vpm[0], need))
+        explanation.append(_first_move_line(vpm[0], need, fc))
         explanation.append(
             f"Value-per-minute: {totals['bikes_fixed']} bikes in ~{totals['minutes']:.0f} min. "
             f"Nearest-first: {near_totals['bikes_fixed']} bikes in ~{near_totals['minutes']:.0f} min."
@@ -276,6 +380,11 @@ def _van_plan(req: PlanRequest, fc: forecast.WindowForecast, need: dict[str, int
 
 def _forecast_line(fc: forecast.WindowForecast) -> str:
     c = fc.counts()
+    if fc.source == "live":
+        return (
+            f"Live inventory (feed {fc.feed_age_s:.0f} s old) plus the Sept 2026 average-demand forecast for the next "
+            f"{len(fc.hours)} h: {c['surplus']} stations will overflow, {c['deficit']} will run empty."
+        )
     return (
         f"Forecast ({MODEL_LABEL[fc.model_used]}) for {_window_text(fc.hours)}: "
         f"{c['surplus']} stations in surplus, {c['deficit']} in deficit "
@@ -283,7 +392,14 @@ def _forecast_line(fc: forecast.WindowForecast) -> str:
     )
 
 
-def _first_move_line(m: Move, need: dict[str, int]) -> str:
+def _first_move_line(m: Move, need: dict[str, int], fc: forecast.WindowForecast) -> str:
+    pick, drop = fc.rows[m.pickup], fc.rows[m.dropoff]
+    if fc.source == "live" and pick.bikes is not None and drop.bikes is not None:
+        return (
+            f"First move: {_name(m.pickup)} holds {pick.bikes} of {pick.capacity} bikes and is forecast to overflow "
+            f"by {need[m.pickup]}; {_name(m.dropoff)} holds {drop.bikes} and is forecast to run short by "
+            f"{-need[m.dropoff]}. {m.minutes:.0f} min for the pair."
+        )
     return (
         f"First move: {_name(m.pickup)} is forecast {need[m.pickup]:+d} and {_name(m.dropoff)} {need[m.dropoff]:+d}; "
         f"{m.minutes:.0f} min for the pair, the best value per minute available."
@@ -292,16 +408,30 @@ def _first_move_line(m: Move, need: dict[str, int]) -> str:
 
 @app.post("/api/plan")
 def plan(req: PlanRequest) -> dict:
-    fc = forecast.forecast_window(_check_at(req.at), req.window, req.model)
+    if req.source == "live":
+        snap = _live_or_503("plan")
+        fc = forecast.live_forecast(snap, forecast.now_ny(), req.window)
+        meta = {"feed_age_s": round(snap.feed_age_s, 1), "excluded_stations": len(snap.excluded), **_live_sources(snap)}
+    else:
+        fc = forecast.forecast_window(_check_at(req.at), req.window, req.model)
+        meta = sources.describe([sources.TRIP_DATA], sources.REGION, REPLAY_PERIOD)
     need = fc.need()
     body = _van_plan(req, fc, need) if req.mode == "van" else _rider_plan(req, fc, need)
+    _log_event(
+        kind="plan", source=req.source, mode=req.mode, model=fc.model_used, window=req.window, status=200,
+        moves=body["totals"]["moves"] if body["steps"] else 0, empty_reason=body["empty_reason"],
+        feed_age_s=meta.get("feed_age_s"),
+    )
     return {
         "mode": req.mode,
+        "source": req.source,
         "model_used": fc.model_used,
         "at": fc.hours[0].isoformat(),
         "window": req.window,
         "start": {"lat": req.lat, "lng": req.lng},
         "has_actual": fc.has_actual,
+        "reliability": _reliability(forecast.now_ny() if req.source == "live" else fc.hours[0]),
+        **meta,
         **body,
     }
 

@@ -1,0 +1,51 @@
+query,category,acceptable_ids,notes
+Grove St PATH,exact,JC115,station name as published
+Hamilton Park,exact,JC009,
+Journal Square,exact,JC103,
+Exchange Pl,exact,JC116,
+Newport PATH,exact,JC066,
+Van Vorst Park,exact,JC035,
+City Hall - Washington St & 1 St,exact,HB105,
+Church Sq Park - 5 St & Park Ave,exact,HB601,
+grove street,abbreviation,JC115,spelled-out street
+grove st,abbreviation,JC115,
+hamilton pk,abbreviation,JC009,
+exchange place,abbreviation,JC116,
+journal sq,abbreviation,JC103,
+newport,abbreviation,JC066|JC008,Newport PATH or Newport Pkwy are both reasonable
+van vorst,abbreviation,JC035,
+city hall hoboken,abbreviation,HB105,Hoboken City Hall; Jersey City Hall is a different station (JC003)
+marin light rail,abbreviation,JC013,
+liberty light rail,abbreviation,JC052,
+grvoe street,typo,JC115,
+hamlton park,typo,JC009,
+jounral square,typo,JC103,
+exchnge place,typo,JC116,
+newprt path,typo,JC066,
+GROVE ST. PATH!!,format,JC115,case and punctuation
+  hamilton   park  ,format,JC009,extra spaces
+Journal-Square,format,JC103,hyphen
+hoboken train station,landmark_aliased,HB107|HB101,in the alias table
+hoboken terminal,landmark_aliased,HB107|HB101,in the alias table
+hoboken ferry,landmark_aliased,HB202,in the alias table
+newport mall,landmark_aliased,JC066,in the alias table
+liberty state park,landmark_aliased,JC052,in the alias table
+stevens,landmark_aliased,HB602,in the alias table
+grove street path station,landmark_unaliased,JC115,not an alias but contains the station name
+jersey city medical center,landmark_unaliased,JC110,station is named JC Medical Center
+newport centre mall,landmark_unaliased,JC066|JC008,close to but not exactly the alias
+lincoln park jersey city,landmark_unaliased,JC053,
+mcginley square,landmark_unaliased,JC055,
+christ hospital,landmark_unaliased,JC034,
+pershing field,landmark_unaliased,JC024,
+washington st,ambiguous,JC098,Jersey City has a station called exactly Washington St; Hoboken has several near it
+times square,out_of_area,NONE,Manhattan: must not return a JC/HB station confidently
+empire state building,out_of_area,NONE,
+penn station,out_of_area,NONE,
+central park,out_of_area,NONE,
+washington st brooklyn,out_of_area,NONE,contains an in-area station name but names another borough
+grove street newark,out_of_area,NONE,contains an in-area station name but names another city
+123 main street newark,out_of_area,NONE,street address in another city
+asdfghjkl,nonsense,NONE,
+pizza,nonsense,NONE,
+xyz,nonsense,NONE,

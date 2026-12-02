@@ -1,0 +1,25 @@
+{
+ "_meta": {
+  "generated_utc": "2026-12-02T18:28:43+00:00",
+  "git_sha": "ec2e6be"
+ },
+ "status": "preliminary",
+ "snapshots": 12,
+ "recorded_minutes": 22,
+ "first_snapshot_ny": "2026-12-02T13:06",
+ "last_snapshot_ny": "2026-12-02T13:28",
+ "feed_age_s": {
+  "median": 84.0,
+  "max": 85.0
+ },
+ "horizons": {
+  "30 min": {
+   "status": "need more than 30 min of recordings",
+   "pairs": 0
+  },
+  "60 min": {
+   "status": "need more than 60 min of recordings",
+   "pairs": 0
+  }
+ }
+}

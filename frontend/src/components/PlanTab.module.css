@@ -88,6 +88,15 @@
   background: var(--balanced);
 }
 
+.liveNote {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
 .note {
   color: var(--text-2);
 }

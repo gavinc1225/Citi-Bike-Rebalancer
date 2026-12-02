@@ -1,7 +1,7 @@
 import type {
   DayResponse,
   Evidence,
-  GeocodeResult,
+  GeocodeResponse,
   Model,
   PlanRequest,
   PlanResponse,
@@ -39,6 +39,8 @@ export const api = {
   stations: () => request<Station[]>("/api/stations"),
   state: (at: string, window: number, model: Model, signal?: AbortSignal) =>
     request<StateResponse>(`/api/state?${qs({ at, window, model })}`, { signal }),
+  liveState: (window: number, signal?: AbortSignal) =>
+    request<StateResponse>(`/api/live/state?${qs({ window })}`, { signal }),
   profile: (id: string) => request<Profile>(`/api/station/${encodeURIComponent(id)}/profile`),
   plan: (body: PlanRequest, signal?: AbortSignal) =>
     request<PlanResponse>("/api/plan", {
@@ -47,7 +49,7 @@ export const api = {
       body: JSON.stringify(body),
       signal,
     }),
-  geocode: (q: string, signal?: AbortSignal) => request<GeocodeResult[]>(`/api/geocode?${qs({ q })}`, { signal }),
+  geocode: (q: string, signal?: AbortSignal) => request<GeocodeResponse>(`/api/geocode?${qs({ q })}`, { signal }),
   system: () => request<SystemResponse>("/api/system"),
   day: (date: string) => request<DayResponse>(`/api/day?${qs({ date })}`),
   evidence: () => request<Evidence>("/api/evidence"),

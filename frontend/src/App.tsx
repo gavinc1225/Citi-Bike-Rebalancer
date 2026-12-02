@@ -10,7 +10,7 @@ import { StationSheet } from "./components/StationSheet";
 import { useToast } from "./components/Toasts";
 import { hourLabel, inTestWeek, isoAt } from "./lib/format";
 import { useDarkMode, useIsMobile, useReducedMotion } from "./lib/hooks";
-import type { GeocodeResult, LatLng, Mode, Model, PlanResponse, StateResponse, Station, Tab } from "./types";
+import type { GeocodeResult, LatLng, Mode, Model, PlanResponse, Source, StateResponse, Station, Tab } from "./types";
 
 const EXPLAIN_ENABLED = import.meta.env.VITE_ENABLE_EXPLAIN === "true";
 const SERVICE_AREA = { minLat: 40.68, maxLat: 40.78, minLng: -74.12, maxLng: -74.0 };
@@ -28,6 +28,8 @@ export default function App() {
   const [start, setStart] = useState<LatLng | null>(null);
   const [searchText, setSearchText] = useState("");
   const [locating, setLocating] = useState(false);
+  const [source, setSource] = useState<Source>("live");
+  const [liveNote, setLiveNote] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("rider");
   const [date, setDate] = useState("2026-09-29");
   const [hour, setHour] = useState(7);
@@ -45,7 +47,7 @@ export default function App() {
   const [playback, setPlayback] = useState<PlaybackFrame | null>(null);
   const planCtrl = useRef<AbortController | null>(null);
 
-  const gbmOk = inTestWeek(date);
+  const gbmOk = source === "replay" && inTestWeek(date);
   const at = isoAt(date, hour);
 
   useEffect(() => {
@@ -56,13 +58,34 @@ export default function App() {
     if (!gbmOk && model === "gbm") setModel("hist");
   }, [gbmOk, model]);
 
+  // Live mode: poll the GBFS-backed state; if the feed is unusable, fall back to the Sept 2026 replay.
+  const fallBackToReplay = useCallback(
+    (reason: string) => {
+      setLiveNote(`${reason} Showing the Sept 2026 replay instead.`);
+      setSource("replay");
+    },
+    [],
+  );
+
   useEffect(() => {
     const ctrl = new AbortController();
-    api.state(at, windowH, model, ctrl.signal).then(setState, (e: Error) => {
-      if (!isAbort(e)) toast(e.message);
-    });
-    return () => ctrl.abort();
-  }, [at, windowH, model, toast]);
+    setState(null);
+    const load = () =>
+      (source === "live" ? api.liveState(windowH, ctrl.signal) : api.state(at, windowH, model, ctrl.signal)).then(
+        setState,
+        (e: Error) => {
+          if (isAbort(e)) return;
+          if (source === "live") fallBackToReplay(e.message);
+          else toast(e.message);
+        },
+      );
+    load();
+    const timer = source === "live" ? window.setInterval(load, 60_000) : undefined;
+    return () => {
+      ctrl.abort();
+      if (timer) window.clearInterval(timer);
+    };
+  }, [source, at, windowH, model, toast, fallBackToReplay]);
 
   // Any input change makes the current plan stale.
   useEffect(() => {
@@ -70,7 +93,7 @@ export default function App() {
     setPlan(null);
     setActiveStep(null);
     setStreets(null);
-  }, [start, mode, at, windowH, model]);
+  }, [start, mode, at, windowH, model, source]);
 
   const coords = useMemo(() => new Map(stations.map((s) => [s.id, s])), [stations]);
 
@@ -83,7 +106,9 @@ export default function App() {
       }
       return out;
     }
-    for (const s of state?.stations ?? []) out[s.id] = { label: s.label, mag: Math.abs(s.forecast_net) };
+    for (const s of state?.stations ?? []) {
+      out[s.id] = { label: s.label, mag: state?.source === "live" ? Math.abs(s.need) : Math.abs(s.forecast_net) };
+    }
     return out;
   }, [state, playback]);
 
@@ -138,13 +163,17 @@ export default function App() {
     setActiveStep(null);
     try {
       const res = await api.plan(
-        { ...start, at, window: windowH, model, mode, moves: 10, max_walk_km: 1.0, van_capacity: 20 },
+        { ...start, at, window: windowH, model, mode, moves: 10, max_walk_km: 1.0, van_capacity: 20, source },
         ctrl.signal,
       );
       setPlan(res);
       setSelected(null);
     } catch (e) {
-      if (!isAbort(e)) toast((e as Error).message);
+      if (!isAbort(e)) {
+        const msg = (e as Error).message;
+        if (source === "live" && msg.startsWith("Live data unavailable")) fallBackToReplay(msg);
+        else toast(msg);
+      }
     } finally {
       if (planCtrl.current === ctrl) setPlanning(false);
     }
@@ -170,7 +199,14 @@ export default function App() {
   };
 
   const selectedStation = selected ? coords.get(selected) ?? null : null;
-  const legendTitle = playback ? `Actual · ${hourLabel(playback.hour)}` : state?.model_used === "gbm" ? "Boosted forecast" : "Forecast";
+  const liveMode = source === "live" && state?.source === "live" && !playback;
+  const legendTitle = playback
+    ? `Actual · ${hourLabel(playback.hour)}`
+    : liveMode
+      ? "Live inventory + forecast"
+      : state?.model_used === "gbm"
+        ? "Boosted forecast"
+        : "Forecast";
 
   return (
     <main style={{ position: "absolute", inset: 0 }}>
@@ -208,6 +244,12 @@ export default function App() {
             }}
             locating={locating}
             hasStart={start !== null}
+            source={source}
+            onSource={(s) => {
+              setLiveNote(null);
+              setSource(s);
+            }}
+            liveNote={liveNote}
             mode={mode}
             onMode={setMode}
             date={date}
@@ -246,7 +288,11 @@ export default function App() {
         />
       )}
 
-      <Legend title={legendTitle} streets={tab === "plan" && plan ? streets : null} />
+      <Legend
+        title={legendTitle}
+        streets={tab === "plan" && plan ? streets : null}
+        labels={liveMode ? ["Will overflow", "Will run empty", "OK"] : ["Surplus", "Deficit", "Balanced"]}
+      />
     </main>
   );
 }

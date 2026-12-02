@@ -66,9 +66,30 @@ export function StationSheet({ station, state, hour, windowH, dark, onClose }: P
         </button>
       </header>
 
+      {s && s.bikes != null && s.capacity != null && (
+        <section className={styles.block}>
+          <SectionLabel>Right now (live feed)</SectionLabel>
+          <div className={styles.stats}>
+            <div>
+              <div className={styles.big}>{s.bikes}</div>
+              <div className={styles.statLabel}>bikes of {s.capacity} docks</div>
+            </div>
+            <div>
+              <div className={styles.mid}>{s.docks}</div>
+              <div className={styles.statLabel}>free docks</div>
+            </div>
+            <div>
+              <div className={styles.mid}>{s.expected_bikes?.toFixed(0)}</div>
+              <div className={styles.statLabel}>expected in {windowH} h</div>
+            </div>
+          </div>
+          {s.excluded_reason && <p className={styles.actual}>Not used for planning: {s.excluded_reason}.</p>}
+        </section>
+      )}
+
       <section className={styles.block}>
         <SectionLabel>
-          Forecast · {hourLabel(hour)}–{hourLabel(hour + windowH)}
+          {s?.bikes != null ? `Forecast flow · next ${windowH} h` : `Forecast · ${hourLabel(hour)}–${hourLabel(hour + windowH)}`}
         </SectionLabel>
         {s ? (
           <div className={styles.stats}>

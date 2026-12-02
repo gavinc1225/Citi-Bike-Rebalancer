@@ -1,0 +1,351 @@
+{
+ "_meta": {
+  "generated_utc": "2026-12-02T18:28:43+00:00",
+  "git_sha": "ec2e6be"
+ },
+ "windows": {
+  "AM peak 7-10": {
+   "weekdays": {
+    "n": 540,
+    "zero": {
+     "mae": 6.39,
+     "bias": 0.02
+    },
+    "hist": {
+     "mae": 2.79,
+     "bias": -0.07
+    },
+    "gbm": {
+     "mae": 2.64,
+     "bias": -0.06
+    },
+    "mean_abs_actual": 6.39
+   },
+   "offdays": {
+    "n": 216,
+    "zero": {
+     "mae": 0.88,
+     "bias": 0.08
+    },
+    "hist": {
+     "mae": 1.4,
+     "bias": -0.18
+    },
+    "gbm": {
+     "mae": 1.51,
+     "bias": -0.17
+    },
+    "mean_abs_actual": 0.88
+   },
+   "normal_days": {
+    "n": 432,
+    "zero": {
+     "mae": 7.13,
+     "bias": 0.03
+    },
+    "hist": {
+     "mae": 2.64,
+     "bias": -0.07
+    },
+    "gbm": {
+     "mae": 2.52,
+     "bias": -0.04
+    },
+    "mean_abs_actual": 7.13
+   },
+   "shock_days_26_28": {
+    "n": 324,
+    "zero": {
+     "mae": 1.72,
+     "bias": 0.06
+    },
+    "hist": {
+     "mae": 2.06,
+     "bias": -0.15
+    },
+    "gbm": {
+     "mae": 2.05,
+     "bias": -0.15
+    },
+    "mean_abs_actual": 1.72
+   }
+  },
+  "Midday 10-13": {
+   "weekdays": {
+    "n": 540,
+    "zero": {
+     "mae": 1.71,
+     "bias": 0.07
+    },
+    "hist": {
+     "mae": 1.61,
+     "bias": -0.01
+    },
+    "gbm": {
+     "mae": 1.61,
+     "bias": 0.01
+    },
+    "mean_abs_actual": 1.71
+   },
+   "offdays": {
+    "n": 216,
+    "zero": {
+     "mae": 1.16,
+     "bias": 0.04
+    },
+    "hist": {
+     "mae": 1.82,
+     "bias": -0.1
+    },
+    "gbm": {
+     "mae": 1.78,
+     "bias": -0.06
+    },
+    "mean_abs_actual": 1.16
+   },
+   "normal_days": {
+    "n": 432,
+    "zero": {
+     "mae": 1.9,
+     "bias": 0.08
+    },
+    "hist": {
+     "mae": 1.71,
+     "bias": -0.0
+    },
+    "gbm": {
+     "mae": 1.71,
+     "bias": 0.01
+    },
+    "mean_abs_actual": 1.9
+   },
+   "shock_days_26_28": {
+    "n": 324,
+    "zero": {
+     "mae": 1.09,
+     "bias": 0.04
+    },
+    "hist": {
+     "mae": 1.62,
+     "bias": -0.08
+    },
+    "gbm": {
+     "mae": 1.59,
+     "bias": -0.03
+    },
+    "mean_abs_actual": 1.09
+   }
+  },
+  "PM peak 17-20": {
+   "weekdays": {
+    "n": 540,
+    "zero": {
+     "mae": 4.9,
+     "bias": -0.08
+    },
+    "hist": {
+     "mae": 3.01,
+     "bias": -0.08
+    },
+    "gbm": {
+     "mae": 2.82,
+     "bias": -0.03
+    },
+    "mean_abs_actual": 4.9
+   },
+   "offdays": {
+    "n": 216,
+    "zero": {
+     "mae": 0.98,
+     "bias": -0.03
+    },
+    "hist": {
+     "mae": 1.56,
+     "bias": 0.06
+    },
+    "gbm": {
+     "mae": 1.76,
+     "bias": 0.01
+    },
+    "mean_abs_actual": 0.98
+   },
+   "normal_days": {
+    "n": 432,
+    "zero": {
+     "mae": 5.14,
+     "bias": -0.09
+    },
+    "hist": {
+     "mae": 3.06,
+     "bias": -0.09
+    },
+    "gbm": {
+     "mae": 2.82,
+     "bias": -0.07
+    },
+    "mean_abs_actual": 5.14
+   },
+   "shock_days_26_28": {
+    "n": 324,
+    "zero": {
+     "mae": 1.97,
+     "bias": -0.04
+    },
+    "hist": {
+     "mae": 1.99,
+     "bias": 0.02
+    },
+    "gbm": {
+     "mae": 2.11,
+     "bias": 0.04
+    },
+    "mean_abs_actual": 1.97
+   }
+  }
+ },
+ "slices": {
+  "all_3h_windows_all_test_days": {
+   "n": 6048,
+   "zero": {
+    "mae": 2.2,
+    "bias": 0.01
+   },
+   "hist": {
+    "mae": 1.7,
+    "bias": -0.01
+   },
+   "gbm": {
+    "mae": 1.72,
+    "bias": 0.0
+   },
+   "mean_abs_actual": 2.2
+  },
+  "all_3h_windows_normal_days": {
+   "n": 3456,
+   "zero": {
+    "mae": 2.95,
+    "bias": 0.02
+   },
+   "hist": {
+    "mae": 1.87,
+    "bias": -0.01
+   },
+   "gbm": {
+    "mae": 1.86,
+    "bias": -0.01
+   },
+   "mean_abs_actual": 2.95
+  },
+  "all_3h_windows_shock_days": {
+   "n": 2592,
+   "zero": {
+    "mae": 1.21,
+    "bias": 0.01
+   },
+   "hist": {
+    "mae": 1.48,
+    "bias": -0.01
+   },
+   "gbm": {
+    "mae": 1.53,
+    "bias": 0.01
+   },
+   "mean_abs_actual": 1.21
+  }
+ },
+ "hub_volume": {
+  "low-volume third": {
+   "stations": 36,
+   "hist_mae": 1.05,
+   "gbm_mae": 1.08,
+   "mean_abs_actual": 1.88,
+   "relative_hist_error": 0.56
+  },
+  "mid-volume third": {
+   "stations": 36,
+   "hist_mae": 2.77,
+   "gbm_mae": 2.71,
+   "mean_abs_actual": 5.61,
+   "relative_hist_error": 0.49
+  },
+  "high-volume third": {
+   "stations": 36,
+   "hist_mae": 4.54,
+   "gbm_mae": 4.14,
+   "mean_abs_actual": 11.68,
+   "relative_hist_error": 0.39
+  }
+ },
+ "worst": [
+  {
+   "station": "River St & 1 St",
+   "role": "Commuter hub",
+   "date": "2026-09-28",
+   "forecast": 51.4,
+   "actual": 12,
+   "error": 39.4
+  },
+  {
+   "station": "Grove St PATH",
+   "role": "Commuter hub",
+   "date": "2026-09-28",
+   "forecast": 77.9,
+   "actual": 51,
+   "error": 26.9
+  },
+  {
+   "station": "Grove St PATH",
+   "role": "Commuter hub",
+   "date": "2026-09-25",
+   "forecast": 77.9,
+   "actual": 54,
+   "error": 23.9
+  },
+  {
+   "station": "Bergen Ave & Sip Ave",
+   "role": "Commuter hub",
+   "date": "2026-09-28",
+   "forecast": 28.7,
+   "actual": 9,
+   "error": 19.7
+  },
+  {
+   "station": "River St & 1 St",
+   "role": "Commuter hub",
+   "date": "2026-09-30",
+   "forecast": 51.4,
+   "actual": 70,
+   "error": -18.6
+  },
+  {
+   "station": "South Waterfront Walkway - Sinatra Dr & 1 St",
+   "role": "Commuter hub",
+   "date": "2026-09-29",
+   "forecast": 12.7,
+   "actual": 29,
+   "error": -16.3
+  },
+  {
+   "station": "River St & 1 St",
+   "role": "Commuter hub",
+   "date": "2026-09-25",
+   "forecast": 51.4,
+   "actual": 36,
+   "error": 15.4
+  },
+  {
+   "station": "Washington St & Morgan St",
+   "role": "Commuter hub",
+   "date": "2026-09-25",
+   "forecast": 7.3,
+   "actual": 22,
+   "error": -14.7
+  }
+ ],
+ "extremes_weekday_am": {
+  "n": 45,
+  "mean_abs_actual": 28.8,
+  "hist_mae": 7.4,
+  "hist_signed_ratio": 0.86
+ }
+}
