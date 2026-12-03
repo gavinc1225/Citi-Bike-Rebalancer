@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import unicodedata
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -24,7 +25,13 @@ MIN_CONFIDENT_SCORE = 0.7
 # ("washington st brooklyn" -> Washington St, 0.82). Such queries are refused instead.
 OUT_OF_AREA = re.compile(
     r"\b(brooklyn|manhattan|queens|bronx|staten island|newark|new york|nyc|times square|penn station|"
-    r"central park|empire state|bayonne|harrison|kearny|union city|weehawken)\b"
+    r"central park|empire state|bayonne|harrison|kearny|union city|weehawken|"
+    # Red-team R3: abbreviations, nearby towns and harbour landmarks that slipped past the list above
+    # ("grove st, bklyn" and "statue of liberty" came back as confident matches). Plain "jfk" is not listed:
+    # Culver Ave & JFK Blvd and Danforth Ave & JFK Blvd are real stations.
+    r"bklyn|bk|ny|statue of liberty|liberty island|ellis island|governors island|world trade|wtc|oculus|"
+    r"fulton|battery park|tribeca|soho|secaucus|north bergen|guttenberg|west new york|edgewater|fort lee|"
+    r"jfk airport|laguardia|lga|ewr)\b"
 )
 # A3 failure analysis: "city hall hoboken" returned Jersey City's City Hall first. A city word in the query
 # now favours that city's stations (ids start with JC / HB).
@@ -35,6 +42,10 @@ Vector = dict[str, float]
 
 
 def normalize(text: str) -> str:
+    # NFKD folds full-width letters to ASCII and splits accents off ("ｇｒｏｖｅ" -> "grove", "Ś" -> "S" + accent);
+    # without it every non-ASCII character was dropped and those queries found nothing (red-team R7).
+    # Look-alike letters from other scripts (Cyrillic "о") are not folded, so they still never match confidently.
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", text.lower())).strip()
 
 

@@ -8,7 +8,9 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -18,6 +20,7 @@ from app.constants import DEFAULT_MAX_WALK_KM, LABEL_THRESHOLD, is_offday
 from app.data import load
 from app.geo import haversine_km
 from app.grounding import default_grounder, is_out_of_area
+from app.service_area import in_service_area
 from app.planner import (
     DRIVE_KMH,
     Move,
@@ -51,10 +54,41 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """FastAPI's default 422 echoes the bad input back. JSON allows NaN/Infinity in requests (Python's parser
+    accepts them) but not in responses, so echoing them crashed with a 500 (red-team R4). Replace them first."""
+
+    def clean(x: object) -> object:
+        if isinstance(x, float) and not math.isfinite(x):
+            return str(x)
+        if isinstance(x, dict):
+            return {k: clean(v) for k, v in x.items()}
+        if isinstance(x, (list, tuple)):
+            return [clean(v) for v in x]
+        return x
+
+    return JSONResponse(status_code=422, content={"detail": clean(jsonable_encoder(exc.errors()))})
+
+
+def _local(at: datetime) -> datetime:
+    """Replay times are New York wall-clock times. A time with a zone or offset ("Z", "-04:00") is converted
+    to New York time; comparing it as-is with naive times raised TypeError and a 500 (red-team R1)."""
+    return at.astimezone(forecast.NY).replace(tzinfo=None) if at.tzinfo else at
+
+
 def _check_at(at: datetime) -> datetime:
+    at = _local(at)
     if not REPLAY_START <= at < REPLAY_END:
         raise HTTPException(422, "replay time must be in September 2026")
     return at
+
+
+def _replay_window(at: datetime, window: int) -> int:
+    """Clip the window so it never runs past the last hour of data (red-team R5: Sept 30 11 pm + 12 h
+    planned 11 hours into October with no data behind them)."""
+    hours_left = math.ceil((REPLAY_END - at.replace(minute=0, second=0, microsecond=0)).total_seconds() / 3600)
+    return max(1, min(window, hours_left))
 
 
 def _coords() -> dict[str, tuple[float, float]]:
@@ -82,7 +116,9 @@ def _reliability(start: datetime) -> dict:
     if is_offday(start.date()):
         return {"level": "low", "note": "Weekends and holidays: in testing only about 1 in 3 planned moves helped. "
                 "Treat this as a rough guide and check the station before moving bikes."}
-    if 6 <= hour <= 9:
+    # Ends at 8 am: a 9 am plan covers 9 am-noon, after the peak. Measured on the held-out week, 9 am starts
+    # helped only 48% of the time vs 79-93% for 6-8 am (notebooks/accuracy_by_day.ipynb).
+    if 6 <= hour <= 8:
         return {"level": "higher", "note": "Weekday morning peak: in testing about 96% of planned moves helped."}
     if 16 <= hour <= 19:
         return {"level": "medium", "note": "Weekday evening peak: in testing about 64% of planned moves helped. "
@@ -129,7 +165,9 @@ def state(
     window: int = Query(3, ge=1, le=12),
     model: Literal["hist", "gbm"] = "hist",
 ) -> dict:
-    fc = forecast.forecast_window(_check_at(at), window, model)
+    at = _check_at(at)
+    window = _replay_window(at, window)
+    fc = forecast.forecast_window(at, window, model)
     rows = [
         {
             "id": sid,
@@ -273,15 +311,16 @@ def system() -> dict:
 
 
 class PlanRequest(BaseModel):
-    lat: float = Field(ge=40.6, le=40.85)
-    lng: float = Field(ge=-74.2, le=-73.9)
+    # strict: no silent coercion of true -> 1 or "10" -> 10 (red-team R6). Ints are still accepted for floats.
+    lat: float = Field(ge=40.6, le=40.85, strict=True)
+    lng: float = Field(ge=-74.2, le=-73.9, strict=True)
     at: datetime = datetime(2026, 9, 29, 7)
-    window: int = Field(3, ge=1, le=12)
+    window: int = Field(3, ge=1, le=12, strict=True)
     model: Literal["hist", "gbm"] = "hist"
     mode: Literal["rider", "van"] = "rider"
-    moves: int = Field(10, ge=1, le=40)
-    max_walk_km: float = Field(DEFAULT_MAX_WALK_KM, gt=0, le=5)
-    van_capacity: int = Field(20, ge=1, le=60)
+    moves: int = Field(10, ge=1, le=40, strict=True)
+    max_walk_km: float = Field(DEFAULT_MAX_WALK_KM, gt=0, le=5, strict=True)
+    van_capacity: int = Field(20, ge=1, le=60, strict=True)
     source: Literal["replay", "live"] = "replay"
 
 
@@ -408,12 +447,21 @@ def _first_move_line(m: Move, need: dict[str, int], fc: forecast.WindowForecast)
 
 @app.post("/api/plan")
 def plan(req: PlanRequest) -> dict:
+    if not in_service_area(req.lat, req.lng):
+        _log_event(kind="plan", source=req.source, mode=req.mode, status=422, reason="outside_service_area")
+        raise HTTPException(
+            422, "That start point is outside Jersey City and Hoboken (across the river or in the water). "
+            "Pick a spot in Jersey City or Hoboken instead."
+        )
+    if req.source == "replay":
+        req.at = _check_at(req.at)
+        req.window = _replay_window(req.at, req.window)
     if req.source == "live":
         snap = _live_or_503("plan")
         fc = forecast.live_forecast(snap, forecast.now_ny(), req.window)
         meta = {"feed_age_s": round(snap.feed_age_s, 1), "excluded_stations": len(snap.excluded), **_live_sources(snap)}
     else:
-        fc = forecast.forecast_window(_check_at(req.at), req.window, req.model)
+        fc = forecast.forecast_window(req.at, req.window, req.model)
         meta = sources.describe([sources.TRIP_DATA], sources.REGION, REPLAY_PERIOD)
     need = fc.need()
     body = _van_plan(req, fc, need) if req.mode == "van" else _rider_plan(req, fc, need)
