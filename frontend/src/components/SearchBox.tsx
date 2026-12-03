@@ -9,12 +9,13 @@ interface Props {
   value: string;
   onValueChange: (v: string) => void;
   onPick: (r: GeocodeResult) => void;
-  onLocate: () => void;
+  onLocate?: () => void; // omitted for the commute destination box
   onClear: () => void;
-  locating: boolean;
+  locating?: boolean;
+  label?: string;
 }
 
-export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, locating }: Props) {
+export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, locating = false, label = "Where are you?" }: Props) {
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [confident, setConfident] = useState(true);
@@ -62,12 +63,12 @@ export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, loc
       <div className={styles.field}>
         <SearchIcon className={styles.icon} />
         <label htmlFor={`${listId}-input`} className="visually-hidden">
-          Where are you?
+          {label}
         </label>
         <input
           id={`${listId}-input`}
           className={styles.input}
-          placeholder="Where are you?"
+          placeholder={label}
           value={value}
           autoComplete="off"
           role="combobox"
@@ -102,20 +103,22 @@ export function SearchBox({ value, onValueChange, onPick, onLocate, onClear, loc
           }}
         />
         {value && (
-          <button type="button" className={styles.iconButton} aria-label="Clear start point" onClick={onClear}>
+          <button type="button" className={styles.iconButton} aria-label={`Clear: ${label}`} onClick={onClear}>
             <CloseIcon size={18} />
           </button>
         )}
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label="Use my location"
-          title="Use my location"
-          onClick={onLocate}
-          disabled={locating}
-        >
-          <LocateIcon size={20} />
-        </button>
+        {onLocate && (
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Use my location"
+            title="Use my location"
+            onClick={onLocate}
+            disabled={locating}
+          >
+            <LocateIcon size={20} />
+          </button>
+        )}
       </div>
       {showList && (
         <ul id={listId} role="listbox" className={styles.list}>

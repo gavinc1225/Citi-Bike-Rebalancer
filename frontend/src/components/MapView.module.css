@@ -15,6 +15,11 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 30'%3E%3Cpath d='M11 29s-10-9.4-10-17a10 10 0 0120 0c0 7.6-10 17-10 17z' fill='%23fff' stroke='%23000' stroke-width='2'/%3E%3Ccircle cx='11' cy='11.5' r='3.6' fill='%23000'/%3E%3C/svg%3E");
 }
 
+.endPin {
+  filter: hue-rotate(0deg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 30'%3E%3Cpath d='M11 29s-10-9.4-10-17a10 10 0 0120 0c0 7.6-10 17-10 17z' fill='%23276ef1' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M8 7v10M8 7h7l-2 2.5 2 2.5H8' fill='%23fff' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+
 .stepMarker {
   min-width: 22px;
   height: 22px;

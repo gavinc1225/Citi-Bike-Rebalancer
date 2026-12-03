@@ -32,6 +32,9 @@ export default function App() {
   const [source, setSource] = useState<Source>("live");
   const [liveNote, setLiveNote] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("rider");
+  const [end, setEnd] = useState<LatLng | null>(null);
+  const [endText, setEndText] = useState("");
+  const [extraMin, setExtraMin] = useState(5);
   const [date, setDate] = useState("2026-09-29");
   const [hour, setHour] = useState(7);
   const [windowH, setWindowH] = useState(3);
@@ -104,7 +107,12 @@ export default function App() {
     setPlan(null);
     setActiveStep(null);
     setStreets(null);
-  }, [start, mode, at, windowH, model, source]);
+  }, [start, end, extraMin, mode, at, windowH, model, source]);
+
+  // Commute mode only exists for live data.
+  useEffect(() => {
+    if (source === "replay" && mode === "commute") setMode("rider");
+  }, [source, mode]);
 
   // In live mode the map and step list use the stations the live feed knows (this includes new stations).
   const mapStations: Station[] = useMemo(
@@ -155,6 +163,11 @@ export default function App() {
   }, []);
 
   const onPick = (r: GeocodeResult) => pickStart({ lat: r.lat, lng: r.lng }, r.name);
+  const commuting = mode === "commute" && source === "live";
+  const onPickEnd = (r: GeocodeResult) => {
+    setEnd({ lat: r.lat, lng: r.lng });
+    setEndText(r.name);
+  };
 
   const onLocate = () => {
     if (!navigator.geolocation) {
@@ -184,7 +197,7 @@ export default function App() {
   };
 
   const onFind = async () => {
-    if (!start) return;
+    if (!start || (commuting && !end)) return;
     planCtrl.current?.abort();
     const ctrl = new AbortController();
     planCtrl.current = ctrl;
@@ -192,7 +205,8 @@ export default function App() {
     setActiveStep(null);
     try {
       const res = await api.plan(
-        { ...start, at, window: windowH, model, mode, moves: 10, max_walk_km: 1.0, van_capacity: 20, source },
+        { ...start, at, window: windowH, model, mode, moves: 10, max_walk_km: 1.0, van_capacity: 20, source,
+          ...(commuting && end ? { end_lat: end.lat, end_lng: end.lng, extra_min: extraMin } : {}) },
         ctrl.signal,
       );
       setPlan(res);
@@ -256,6 +270,7 @@ export default function App() {
         paint={paint}
         selectedId={selected}
         start={start}
+        end={commuting ? end : null}
         plan={tab === "plan" ? plan : null}
         showCompare={compare}
         activeStep={activeStep}
@@ -265,6 +280,12 @@ export default function App() {
         reducedMotion={reducedMotion}
         onMapClick={(p) => {
           if (tab !== "plan") return;
+          if (commuting && start && !end) {
+            setEnd(p);
+            setEndText("Dropped pin");
+            setSelected(null);
+            return;
+          }
           pickStart(p, "Dropped pin");
           setSelected(null);
         }}
@@ -285,6 +306,16 @@ export default function App() {
             }}
             locating={locating}
             hasStart={start !== null}
+            endText={endText}
+            onEndText={setEndText}
+            onPickEnd={onPickEnd}
+            onClearEnd={() => {
+              setEnd(null);
+              setEndText("");
+            }}
+            hasEnd={end !== null}
+            extraMin={extraMin}
+            onExtraMin={setExtraMin}
             source={source}
             onSource={(s) => {
               setLiveNote(null);

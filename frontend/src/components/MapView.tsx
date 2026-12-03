@@ -32,6 +32,7 @@ interface Props {
   paint: Record<string, StationPaint>;
   selectedId: string | null;
   start: LatLng | null;
+  end: LatLng | null;
   plan: PlanResponse | null;
   showCompare: boolean;
   activeStep: number | null;
@@ -131,7 +132,7 @@ function stepMarkers(steps: Step[], coords: Map<string, LatLng>): { at: LatLng; 
     const pickup = s.kind === "walk" || (s.kind === "drive" && s.bikes > 0);
     if (s.kind !== "ride") move += 1;
     const at = coords.get(s.to);
-    if (!at) continue;
+    if (!at || s.to === "destination") continue; // the final walk to the destination has no number
     const key = `${s.to}:${pickup}`;
     const g = groups.get(key) ?? { at, nums: [], pickup };
     if (g.nums.at(-1) !== move) g.nums.push(move);
@@ -167,6 +168,7 @@ export function MapView(props: Props) {
   latest.current = props;
   const legsRef = useRef<Leg[]>([]);
   const pinRef = useRef<Marker | null>(null);
+  const endPinRef = useRef<Marker | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const theme = props.dark ? "dark" : "light";
 
@@ -314,6 +316,25 @@ export function MapView(props: Props) {
     pinRef.current.setLngLat([props.start.lng, props.start.lat]).addTo(map);
   }, [props.start]);
 
+  // --- destination pin (commute mode)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!props.end) {
+      endPinRef.current?.remove();
+      endPinRef.current = null;
+      return;
+    }
+    if (!endPinRef.current) {
+      const el = document.createElement("div");
+      el.className = `${styles.pin} ${styles.endPin}`;
+      el.setAttribute("aria-label", "Your destination");
+      el.setAttribute("role", "img");
+      endPinRef.current = new Marker({ element: el, anchor: "bottom" });
+    }
+    endPinRef.current.setLngLat([props.end.lng, props.end.lat]).addTo(map);
+  }, [props.end]);
+
   // --- route: fetch street geometry, draw, add numbered markers, fit
   useEffect(() => {
     const map = mapRef.current;
@@ -326,7 +347,8 @@ export function MapView(props: Props) {
       return;
     }
     let cancelled = false;
-    const coords = coordsRef.current;
+    const coords = new Map(coordsRef.current);
+    if (plan.end) coords.set("destination", plan.end);
     const points = stepPoints(plan.start, plan.steps, coords);
     // Straight legs first so something shows instantly, then upgrade to street paths.
     legsRef.current = points.slice(1).map((p, i) => ({

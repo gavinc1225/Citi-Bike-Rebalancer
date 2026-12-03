@@ -39,6 +39,8 @@ planner:
   moves: 10
   pickup_harm_tolerance: 0.05  # a pickup may raise that station's expected missed pickups by at most this (simulation noise)
   min_value: 0.05              # a move must cut expected missed trips by at least this
+  commute_moves: 3             # commute mode: at most this many moves on the way
+  commute_extra_min: 5         # commute mode: default extra minutes a rider accepts over the plain trip
 
 live:
   poll_seconds: 60             # never poll the feed faster than the feed's ttl

@@ -2,7 +2,7 @@ export type Role = "Commuter hub" | "Residential source" | "Mixed";
 export type Label = "surplus" | "deficit" | "balanced" | "spare";
 export type LiveLabel = "Will run out" | "Will fill up" | "Has spare" | "Leave alone";
 export type Model = "hist" | "gbm";
-export type Mode = "rider" | "van";
+export type Mode = "rider" | "van" | "commute";
 export type Source = "live" | "replay";
 export type Tab = "plan" | "activity" | "evidence";
 
@@ -163,6 +163,9 @@ export interface Totals {
   bikes_fixed: number;
   useful_on_actual?: number;
   missed_trips_avoided?: number;
+  baseline_minutes?: number;
+  trip_minutes?: number;
+  extra_minutes?: number;
 }
 
 export interface PlanAlt {
@@ -177,6 +180,7 @@ export interface PlanResponse {
   at: string;
   window: number;
   start: LatLng;
+  end?: LatLng;
   has_actual: boolean;
   steps: Step[];
   totals: Totals;
@@ -201,6 +205,9 @@ export interface PlanRequest extends LatLng {
   max_walk_km: number;
   van_capacity: number;
   source: Source;
+  end_lat?: number;
+  end_lng?: number;
+  extra_min?: number;
 }
 
 export interface GeocodeResult extends LatLng {

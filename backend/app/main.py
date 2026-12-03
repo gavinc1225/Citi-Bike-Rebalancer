@@ -382,7 +382,10 @@ class PlanRequest(BaseModel):
     at: datetime = datetime(2026, 9, 29, 7)
     window: int = Field(3, ge=1, le=12, strict=True)
     model: Literal["hist", "gbm"] = "hist"
-    mode: Literal["rider", "van"] = "rider"
+    mode: Literal["rider", "van", "commute"] = "rider"
+    end_lat: float | None = Field(None, ge=40.6, le=40.85, strict=True)  # commute destination
+    end_lng: float | None = Field(None, ge=-74.2, le=-73.9, strict=True)
+    extra_min: int = Field(5, ge=0, le=15, strict=True)  # commute: extra minutes the rider accepts
     moves: int = Field(10, ge=1, le=40, strict=True)
     max_walk_km: float = Field(DEFAULT_MAX_WALK_KM, gt=0, le=5, strict=True)
     van_capacity: int = Field(20, ge=1, le=60, strict=True)
@@ -517,8 +520,16 @@ def _live_plan(req: PlanRequest) -> dict:
     start = (req.lat, req.lng)
     if req.mode == "van":
         raise HTTPException(422, "Van mode is not available with live data yet; use rider mode.")
-    moves = dayplanner.plan_day(states, start, req.moves, req.max_walk_km)
+    commute = req.mode == "commute"
+    end = (req.end_lat, req.end_lng) if commute else None
+    baseline = trip = 0.0
+    if commute:
+        moves, baseline, trip = dayplanner.plan_commute(states, start, end, req.extra_min, max_walk_km=req.max_walk_km)
+    else:
+        moves = dayplanner.plan_day(states, start, req.moves, req.max_walk_km)
     steps = dayplanner.day_steps(moves, states)
+    if commute and moves:
+        steps.append(dayplanner.finish_walk(moves, states, end))
     coords = {sid: (st.live.lat, st.live.lng) for sid, st in states.items() if st.proj is not None}
     need = {}
     for sid, st in states.items():
@@ -528,14 +539,15 @@ def _live_plan(req: PlanRequest) -> dict:
             need[sid] = max(st.decision.spare_bikes, st.decision.docks_to_free)
         elif st.live.can_dropoff and st.decision.label == "Will run out":
             need[sid] = -st.decision.needed_bikes
-    near = plan_nearest_first(start, need, coords, req.moves)
+    near = [] if commute else plan_nearest_first(start, need, coords, req.moves)
     value, near_value = dayplanner.evaluate_moves(states, moves), dayplanner.evaluate_moves(states, near)
 
     def names(sid: str) -> str:
         return states[sid].live.name or sid
 
     def sd(step: Step) -> dict:
-        return {**step.to_dict(), "from_name": names(step.from_) if step.from_ else None, "to_name": names(step.to)}
+        nm = lambda i: "your destination" if i == "destination" else names(i)  # noqa: E731
+        return {**step.to_dict(), "from_name": nm(step.from_) if step.from_ else None, "to_name": nm(step.to)}
 
     def totals(st: list[Step], n: int, v: float) -> dict:
         t = _totals(st)
@@ -560,7 +572,19 @@ def _live_plan(req: PlanRequest) -> dict:
             f"Nearest-first would avoid about {near_value:.1f}."
         )
     empty_reason = None if moves else "No moves needed right now"
-    if not moves and not any(st.decision.label in ("Will run out", "Will fill up") for st in states.values()):
+    if commute:
+        explanation = explanation[:1]
+        if moves:
+            m = moves[0]
+            explanation.append(
+                f"On your way: take a bike from {names(m.pickup)} ({states[m.pickup].decision.chip.lower()}) to "
+                f"{names(m.dropoff)} ({states[m.dropoff].decision.reason.split(';')[0].rstrip('.')}). "
+                f"Your trip takes about {trip:.0f} min instead of {baseline:.0f} (+{max(0.0, trip - baseline):.0f}) and avoids "
+                f"about {value:.1f} missed trips today.")
+            explanation.append("The app cannot see Citi Bike points or payouts; check the Citi Bike app for any reward on these stations.")
+        else:
+            empty_reason = f"No helpful move fits within +{req.extra_min} min of your trip. Ride as usual, or allow more extra time."
+    elif not moves and not any(st.decision.label in ("Will run out", "Will fill up") for st in states.values()):
         empty_reason = "No moves needed right now: no station is expected to run out or fill up today."
     elif not moves:
         empty_reason = ("No moves needed right now that help within your walking distance. Some stations will "
@@ -571,10 +595,14 @@ def _live_plan(req: PlanRequest) -> dict:
         "reliability": _plan_reliability(res), "pace": res.pace.to_dict(res.history),
         "feed_age_s": round(snap.feed_age_s, 1), "excluded_stations": len(snap.excluded), **_live_sources(snap),
         "steps": [sd(x) for x in steps], "totals": totals(steps, len(moves), value),
-        "comparison": {"name": "nearest-first", "steps": [sd(x) for x in dayplanner.day_steps(near, states)],
-                       "totals": totals(dayplanner.day_steps(near, states), len(near), near_value)},
+        "comparison": None if commute else {"name": "nearest-first", "steps": [sd(x) for x in dayplanner.day_steps(near, states)],
+                                            "totals": totals(dayplanner.day_steps(near, states), len(near), near_value)},
         "explanation": explanation, "empty_reason": empty_reason,
     }
+    if commute:
+        resp["end"] = {"lat": req.end_lat, "lng": req.end_lng}
+        resp["totals"].update(baseline_minutes=round(baseline, 1), trip_minutes=round(trip, 1),
+                              extra_minutes=round(max(0.0, trip - baseline), 1))
     bad = invariants.check_plan(resp, summaries)
     if bad and invariants.strict():
         raise invariants.InvariantViolation(bad)
@@ -600,6 +628,13 @@ def plan(req: PlanRequest) -> dict:
             422, "That start point is outside Jersey City and Hoboken (across the river or in the water). "
             "Pick a spot in Jersey City or Hoboken instead."
         )
+    if req.mode == "commute":
+        if req.source != "live":
+            raise HTTPException(422, "Commute mode uses live data; switch to Live now.")
+        if req.end_lat is None or req.end_lng is None:
+            raise HTTPException(422, "Commute mode needs a destination.")
+        if not in_service_area(req.end_lat, req.end_lng):
+            raise HTTPException(422, "That destination is outside Jersey City and Hoboken. Pick a spot in Jersey City or Hoboken.")
     if req.source == "replay":
         req.at = _check_at(req.at)
         req.window = _replay_window(req.at, req.window)

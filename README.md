@@ -95,6 +95,7 @@ It is an advisory tool: check the station before moving a bike, and don't use it
 
 Live mode now runs one engine from a single clock (`as_of`): the newest trip month gives 15-minute history profiles, the live GBFS feed gives the starting point (after data checks), and a 200-run whole-day simulation bounded by each station's real capacity gives a decision for every station: **Will run out**, **Will fill up**, **Has spare** or **Leave alone**. The planner picks moves by value per minute, scored by how many missed trips they avoid today. The map, station cards and plan all read the same numbers, and a consistency check blocks any station whose numbers disagree.
 
+- **Commute mode** (Plan tab, Live now only): enter where you are and where you're going, pick how many extra minutes you'll accept (default +5), and get up to 3 moves on your way (take a bike from a station with spare bikes, drop it at one that will run out) that avoid the most missed trips today. It shows the extra time and missed trips avoided; it cannot see Citi Bike's points or payouts.
 - Thresholds live in `config/engine.yaml`. Changing a default is a team decision.
 - `cd backend && uv run python -m app.collector` records snapshots (every 60 s) so today's pace can be measured; without it (e.g. on Vercel) pace stays "typical".
 - `make audit` writes `reports/feed_audit.md`; `uv run python ../research/eval_live.py` writes `reports/eval_live.md`. Live-alert evaluations wait for 5+ days of snapshots.

@@ -14,6 +14,13 @@ export interface PlanTabProps {
   onClearStart: () => void;
   locating: boolean;
   hasStart: boolean;
+  endText: string;
+  onEndText: (v: string) => void;
+  onPickEnd: (r: GeocodeResult) => void;
+  onClearEnd: () => void;
+  hasEnd: boolean;
+  extraMin: number;
+  onExtraMin: (m: number) => void;
 
   source: Source;
   onSource: (s: Source) => void;
@@ -44,8 +51,13 @@ export interface PlanTabProps {
 }
 
 const WINDOWS = [1, 3, 4] as const;
+const EXTRA_MINUTES = [0, 5, 10, 15] as const;
 
 function summary(t: Totals, mode: Mode): string {
+  if (mode === "commute") {
+    const n = t.moves;
+    return `${n} move${n === 1 ? "" : "s"} on your way · +${Math.round(t.extra_minutes ?? 0)} min (${Math.round(t.trip_minutes ?? t.minutes)} min total) · avoids about ${(t.missed_trips_avoided ?? 0).toFixed(1)} missed trips today`;
+  }
   if (t.missed_trips_avoided !== undefined) {
     const n = t.missed_trips_avoided;
     return `${t.moves} move${t.moves === 1 ? "" : "s"} · ${t.km.toFixed(1)} km · ~${Math.round(t.minutes)} min · avoids about ${n.toFixed(1)} missed trips today`;
@@ -69,7 +81,11 @@ export function PlanTab(p: PlanTabProps) {
         onClear={p.onClearStart}
         locating={p.locating}
       />
+      {p.mode === "commute" && p.source === "live" && (
+        <SearchBox label="Where to?" value={p.endText} onValueChange={p.onEndText} onPick={p.onPickEnd} onClear={p.onClearEnd} />
+      )}
       {!p.hasStart && <p className={styles.hint}>Search, use your location, or click the map to drop a pin.</p>}
+      {p.hasStart && p.mode === "commute" && !p.hasEnd && <p className={styles.hint}>Now pick your destination: search above or click the map.</p>}
 
       <Segmented
         label="Data source"
@@ -88,6 +104,7 @@ export function PlanTab(p: PlanTabProps) {
         onChange={p.onMode}
         options={[
           { value: "rider", label: <><BikeIcon size={18} /> Rider</> },
+          { value: "commute", label: <><BikeIcon size={18} /> Commute</>, disabled: p.source === "replay", title: p.source === "replay" ? "Commute mode uses live data" : undefined },
           { value: "van", label: <><VanIcon size={18} /> Van</> },
         ]}
       />
@@ -119,12 +136,21 @@ export function PlanTab(p: PlanTabProps) {
       )}
 
       <div className={styles.row}>
-        <ChipGroup
-          label="Forecast window"
-          value={String(p.windowH)}
-          onChange={(v) => p.onWindow(Number(v))}
-          options={WINDOWS.map((w) => ({ value: String(w), label: `${w} h` }))}
-        />
+        {p.mode === "commute" ? (
+          <ChipGroup
+            label="Extra time you will accept"
+            value={String(p.extraMin)}
+            onChange={(v) => p.onExtraMin(Number(v))}
+            options={EXTRA_MINUTES.map((m) => ({ value: String(m), label: m === 0 ? "None" : `+${m} min` }))}
+          />
+        ) : (
+          <ChipGroup
+            label="Forecast window"
+            value={String(p.windowH)}
+            onChange={(v) => p.onWindow(Number(v))}
+            options={WINDOWS.map((w) => ({ value: String(w), label: `${w} h` }))}
+          />
+        )}
         {p.source === "replay" && (
         <ChipGroup
           label="Forecast model"
@@ -148,8 +174,8 @@ export function PlanTab(p: PlanTabProps) {
       <StateLine state={p.state} live={p.live} source={p.source} />
       {p.source === "replay" && <p className={styles.liveNote}>Replay: a simulation of Sept 2026, not today&apos;s conditions.</p>}
 
-      <button type="button" className={styles.primary} onClick={p.onFind} disabled={!p.hasStart || p.planning}>
-        {p.planning ? "Finding moves…" : "Find best moves"}
+      <button type="button" className={styles.primary} onClick={p.onFind} disabled={!p.hasStart || (p.mode === "commute" && !p.hasEnd) || p.planning}>
+        {p.planning ? "Finding moves…" : p.mode === "commute" ? "Plan my commute" : "Find best moves"}
       </button>
 
       {p.planning && !plan && (
