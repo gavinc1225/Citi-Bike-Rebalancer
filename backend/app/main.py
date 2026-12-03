@@ -635,6 +635,8 @@ def plan(req: PlanRequest) -> dict:
             raise HTTPException(422, "Commute mode needs a destination.")
         if not in_service_area(req.end_lat, req.end_lng):
             raise HTTPException(422, "That destination is outside Jersey City and Hoboken. Pick a spot in Jersey City or Hoboken.")
+        if haversine_km(req.lat, req.lng, req.end_lat, req.end_lng) < 0.1:
+            raise HTTPException(422, "Your start and destination are the same place. Pick a destination somewhere else.")
     if req.source == "replay":
         req.at = _check_at(req.at)
         req.window = _replay_window(req.at, req.window)

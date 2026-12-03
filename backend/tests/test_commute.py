@@ -108,6 +108,11 @@ def test_commute_needs_live_data_and_a_destination_in_the_service_area(feed, cli
     assert client.post("/api/plan", json={**body, "end_lat": 40.70, "end_lng": -74.01}).status_code == 422  # across the river
 
 
+def test_commute_with_the_same_start_and_destination_is_refused_with_a_clear_message(feed, client):
+    r = client.post("/api/plan", json={**A, "end_lat": A["lat"], "end_lng": A["lng"], "mode": "commute", "source": "live"})
+    assert r.status_code == 422 and "same place" in r.json()["detail"]
+
+
 def test_commute_response_is_consistent(feed, client):
     # make the first half of the fake feed nearly full and the second half nearly empty so moves exist
     for i, sid in enumerate(FEED_IDS):
