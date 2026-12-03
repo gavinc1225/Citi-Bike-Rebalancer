@@ -13,6 +13,7 @@ import re
 from collections import Counter
 from dataclasses import replace
 
+from app.audit import LiveStation, audit_station
 from app import live, sources
 from app.sources import Source, eligible
 
@@ -94,17 +95,19 @@ def run_live_cases() -> list[dict]:
         cases.append({"case": f"Live source: {label}", "used": [s["id"] for s in used["sources_used"]],
                       "excluded": {s["id"]: s["reason"] for s in used["sources_excluded"]}})
     now = 1_800_000_000
-    base = {"is_installed": 1, "is_renting": 1, "is_returning": 1, "last_reported": now - 60}
+    base = {"installed": True, "renting": True, "returning": True, "last_reported": now - 60}
     for label, raw, cap in (
         ("healthy station", base, 30),
-        ("station not renting", {**base, "is_renting": 0}, 30),
-        ("not installed", {**base, "is_installed": 0}, 30),
+        ("station not renting", {**base, "renting": False}, 30),
+        ("not installed", {**base, "installed": False}, 30),
         ("no last_reported", {**base, "last_reported": 0}, 30),
         ("last report 40 min ago", {**base, "last_reported": now - 2400}, 30),
         ("capacity missing", base, 0),
     ):
-        reason = live._check_station(raw, cap, now)  # noqa: SLF001
-        cases.append({"case": f"Live station: {label}", "usable": reason is None, "reason": reason or "eligible"})
+        st = LiveStation(id="X", capacity=cap, bikes=10, docks=cap - 10 if cap else 0, **raw)
+        blocks = [c for c in audit_station(st, now, in_history=True) if c.severity == "block"]
+        reason = "; ".join(c.message for c in blocks)
+        cases.append({"case": f"Live station: {label}", "usable": not blocks, "reason": reason or "eligible"})
     return cases
 
 

@@ -1,14 +1,14 @@
 {
  "_meta": {
-  "generated_utc": "2026-12-02T18:28:43+00:00",
-  "git_sha": "ec2e6be"
+  "generated_utc": "2026-12-03T04:22:04+00:00",
+  "git_sha": "7b6f43c"
  },
- "snapshot_time_ny": "2026-12-02T13:28",
+ "snapshot_time_ny": "2026-12-02T14:24",
  "stations_compared": 108,
- "flow_only_surplus_stations": 43,
- "live_overflow_stations": 7,
- "flow_only_deficit_stations": 30,
- "live_running_empty_stations": 40,
- "flow_only_asks_for_more_bikes_than_present": 15,
- "mean_abs_need_difference": 2.38
+ "flow_only_surplus_stations": 52,
+ "live_overflow_stations": 6,
+ "flow_only_deficit_stations": 25,
+ "live_running_empty_stations": 29,
+ "flow_only_asks_for_more_bikes_than_present": 16,
+ "mean_abs_need_difference": 3.12
 }

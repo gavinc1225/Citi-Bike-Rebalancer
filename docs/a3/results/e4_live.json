@@ -1,25 +1,109 @@
 {
  "_meta": {
-  "generated_utc": "2026-12-02T18:28:43+00:00",
-  "git_sha": "ec2e6be"
+  "generated_utc": "2026-12-03T04:22:04+00:00",
+  "git_sha": "7b6f43c"
  },
  "status": "preliminary",
- "snapshots": 12,
- "recorded_minutes": 22,
+ "snapshots": 40,
+ "recorded_minutes": 78,
  "first_snapshot_ny": "2026-12-02T13:06",
- "last_snapshot_ny": "2026-12-02T13:28",
+ "last_snapshot_ny": "2026-12-02T14:24",
  "feed_age_s": {
-  "median": 84.0,
-  "max": 85.0
+  "median": 86.0,
+  "max": 89.0
  },
  "horizons": {
   "30 min": {
-   "status": "need more than 30 min of recordings",
-   "pairs": 0
+   "pairs_of_snapshots": 26,
+   "station_predictions": 2808,
+   "mae_model_bikes": 0.742,
+   "mae_persistence_bikes": 0.691,
+   "skill_vs_persistence": -0.074,
+   "alerts": {
+    "empty": {
+     "model": {
+      "tp": 1005,
+      "fp": 237,
+      "fn": 75,
+      "precision": 0.809,
+      "recall": 0.931
+     },
+     "persist": {
+      "tp": 967,
+      "fp": 133,
+      "fn": 113,
+      "precision": 0.879,
+      "recall": 0.895
+     }
+    },
+    "full": {
+     "model": {
+      "tp": 198,
+      "fp": 79,
+      "fn": 23,
+      "precision": 0.715,
+      "recall": 0.896
+     },
+     "persist": {
+      "tp": 200,
+      "fp": 71,
+      "fn": 21,
+      "precision": 0.738,
+      "recall": 0.905
+     }
+    }
+   },
+   "direction_agreement_when_moving": 1.0,
+   "direction_samples": 23,
+   "corr_observed_change_vs_forecast_net": 0.105,
+   "mean_abs_observed_change": 0.691,
+   "mean_abs_forecast_net": 0.201
   },
   "60 min": {
-   "status": "need more than 60 min of recordings",
-   "pairs": 0
+   "pairs_of_snapshots": 11,
+   "station_predictions": 1188,
+   "mae_model_bikes": 1.108,
+   "mae_persistence_bikes": 1.08,
+   "skill_vs_persistence": -0.026,
+   "alerts": {
+    "empty": {
+     "model": {
+      "tp": 401,
+      "fp": 109,
+      "fn": 30,
+      "precision": 0.786,
+      "recall": 0.93
+     },
+     "persist": {
+      "tp": 385,
+      "fp": 69,
+      "fn": 46,
+      "precision": 0.848,
+      "recall": 0.893
+     }
+    },
+    "full": {
+     "model": {
+      "tp": 64,
+      "fp": 44,
+      "fn": 11,
+      "precision": 0.593,
+      "recall": 0.853
+     },
+     "persist": {
+      "tp": 64,
+      "fp": 53,
+      "fn": 11,
+      "precision": 0.547,
+      "recall": 0.853
+     }
+    }
+   },
+   "direction_agreement_when_moving": 0.829,
+   "direction_samples": 41,
+   "corr_observed_change_vs_forecast_net": 0.159,
+   "mean_abs_observed_change": 1.08,
+   "mean_abs_forecast_net": 0.376
   }
  }
 }

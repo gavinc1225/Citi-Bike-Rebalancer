@@ -1,7 +1,7 @@
 {
  "_meta": {
-  "generated_utc": "2026-12-02T18:28:43+00:00",
-  "git_sha": "ec2e6be"
+  "generated_utc": "2026-12-03T04:22:04+00:00",
+  "git_sha": "7b6f43c"
  },
  "studio_cases": [
   {
@@ -157,27 +157,27 @@
   {
    "case": "Live station: station not renting",
    "usable": false,
-   "reason": "not renting/returning"
+   "reason": "The station is not renting bikes right now."
   },
   {
    "case": "Live station: not installed",
    "usable": false,
-   "reason": "not installed"
+   "reason": "The station is not installed."
   },
   {
    "case": "Live station: no last_reported",
    "usable": false,
-   "reason": "no last_reported timestamp"
+   "reason": "This station has never reported (limit 10 min)."
   },
   {
    "case": "Live station: last report 40 min ago",
    "usable": false,
-   "reason": "no report for 40 min"
+   "reason": "This station last reported 40 min ago (limit 10 min)."
   },
   {
    "case": "Live station: capacity missing",
    "usable": false,
-   "reason": "capacity unknown"
+   "reason": "The station has no capacity listed."
   }
  ]
 }
