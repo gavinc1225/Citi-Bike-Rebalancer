@@ -40,6 +40,10 @@
   background: var(--deficit-soft);
 }
 
+.spare {
+  background: var(--spare);
+}
+
 .balanced {
   background: var(--balanced);
 }

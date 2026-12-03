@@ -3,14 +3,15 @@ import { api, isAbort } from "./api";
 import { ActivityTab, type PlaybackFrame } from "./components/ActivityTab";
 import { MapView, type MapFocus, type StationPaint } from "./components/MapView";
 import { EvidenceTab } from "./components/EvidenceTab";
-import { Legend } from "./components/Legend";
+import { Legend, type LegendItem } from "./components/Legend";
 import { Panel } from "./components/Panel";
 import { PlanTab } from "./components/PlanTab";
+import { LiveStationCard } from "./components/LiveStationCard";
 import { StationSheet } from "./components/StationSheet";
 import { useToast } from "./components/Toasts";
 import { hourLabel, inTestWeek, isoAt } from "./lib/format";
 import { useDarkMode, useIsMobile, useReducedMotion } from "./lib/hooks";
-import type { GeocodeResult, LatLng, Mode, Model, PlanResponse, Source, StateResponse, Station, Tab } from "./types";
+import type { GeocodeResult, LatLng, LiveLabel, LiveState, Mode, Model, PlanResponse, Source, StateResponse, Station, Tab } from "./types";
 
 const EXPLAIN_ENABLED = import.meta.env.VITE_ENABLE_EXPLAIN === "true";
 const SERVICE_AREA = { minLat: 40.68, maxLat: 40.78, minLng: -74.12, maxLng: -74.0 };
@@ -37,6 +38,8 @@ export default function App() {
   const [model, setModel] = useState<Model>("hist");
 
   const [state, setState] = useState<StateResponse | null>(null);
+  const [liveState, setLiveState] = useState<LiveState | null>(null);
+  const [liveVersion, setLiveVersion] = useState(0);
   const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [planning, setPlanning] = useState(false);
   const [compare, setCompare] = useState(false);
@@ -69,22 +72,30 @@ export default function App() {
 
   useEffect(() => {
     const ctrl = new AbortController();
+    if (source === "live") {
+      const load = () =>
+        api.liveState(ctrl.signal).then(
+          (s) => {
+            setLiveState(s);
+            setLiveVersion((v) => v + 1);
+          },
+          (e: Error) => {
+            if (!isAbort(e)) fallBackToReplay(e.message);
+          },
+        );
+      setLiveState(null);
+      load();
+      const timer = window.setInterval(load, 60_000); // the feed updates about once a minute
+      return () => {
+        ctrl.abort();
+        window.clearInterval(timer);
+      };
+    }
     setState(null);
-    const load = () =>
-      (source === "live" ? api.liveState(windowH, ctrl.signal) : api.state(at, windowH, model, ctrl.signal)).then(
-        setState,
-        (e: Error) => {
-          if (isAbort(e)) return;
-          if (source === "live") fallBackToReplay(e.message);
-          else toast(e.message);
-        },
-      );
-    load();
-    const timer = source === "live" ? window.setInterval(load, 60_000) : undefined;
-    return () => {
-      ctrl.abort();
-      if (timer) window.clearInterval(timer);
-    };
+    api.state(at, windowH, model, ctrl.signal).then(setState, (e: Error) => {
+      if (!isAbort(e)) toast(e.message);
+    });
+    return () => ctrl.abort();
   }, [source, at, windowH, model, toast, fallBackToReplay]);
 
   // Any input change makes the current plan stale.
@@ -95,7 +106,17 @@ export default function App() {
     setStreets(null);
   }, [start, mode, at, windowH, model, source]);
 
-  const coords = useMemo(() => new Map(stations.map((s) => [s.id, s])), [stations]);
+  // In live mode the map and step list use the stations the live feed knows (this includes new stations).
+  const mapStations: Station[] = useMemo(
+    () =>
+      source === "live" && liveState
+        ? liveState.stations
+            .filter((s) => s.lat !== 0)
+            .map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, role: s.role ?? "Mixed", total_departures: 0 }))
+        : stations,
+    [source, liveState, stations],
+  );
+  const coords = useMemo(() => new Map(mapStations.map((s) => [s.id, s])), [mapStations]);
 
   const paint = useMemo(() => {
     const out: Record<string, StationPaint> = {};
@@ -106,11 +127,19 @@ export default function App() {
       }
       return out;
     }
-    for (const s of state?.stations ?? []) {
-      out[s.id] = { label: s.label, mag: state?.source === "live" ? Math.abs(s.need) : Math.abs(s.forecast_net) };
+    if (source === "live" && liveState) {
+      const tone: Record<LiveLabel, "deficit" | "surplus" | "spare" | "balanced"> = {
+        "Will run out": "deficit", "Will fill up": "surplus", "Has spare": "spare", "Leave alone": "balanced",
+      };
+      for (const s of liveState.stations) {
+        const size = s.label === "Will run out" ? s.needed_bikes : s.label === "Will fill up" ? s.docks_to_free : Math.min(s.spare_bikes, 6) / 2;
+        out[s.id] = { label: tone[s.label], mag: size };
+      }
+      return out;
     }
+    for (const s of state?.stations ?? []) out[s.id] = { label: s.label, mag: Math.abs(s.forecast_net) };
     return out;
-  }, [state, playback]);
+  }, [state, liveState, playback, source]);
 
   const padding = useMemo(
     () =>
@@ -199,19 +228,31 @@ export default function App() {
   };
 
   const selectedStation = selected ? coords.get(selected) ?? null : null;
-  const liveMode = source === "live" && state?.source === "live" && !playback;
+  const liveMode = source === "live" && liveState !== null && !playback;
   const legendTitle = playback
     ? `Actual · ${hourLabel(playback.hour)}`
     : liveMode
-      ? "Live inventory + forecast"
+      ? `As of ${liveState?.as_of_label ?? ""}`
       : state?.model_used === "gbm"
-        ? "Boosted forecast"
-        : "Forecast";
+        ? "Replay · boosted forecast"
+        : "Replay · forecast";
+  const legendItems: LegendItem[] = liveMode
+    ? [
+        { label: "Will run out", tone: "deficit" },
+        { label: "Will fill up", tone: "surplus" },
+        { label: "Has spare", tone: "spare" },
+        { label: "Leave alone", tone: "balanced" },
+      ]
+    : [
+        { label: "Surplus", tone: "surplus" },
+        { label: "Deficit", tone: "deficit" },
+        { label: "Balanced", tone: "balanced" },
+      ];
 
   return (
     <main style={{ position: "absolute", inset: 0 }}>
       <MapView
-        stations={stations}
+        stations={mapStations}
         paint={paint}
         selectedId={selected}
         start={start}
@@ -262,6 +303,7 @@ export default function App() {
             onModel={setModel}
             gbmOk={gbmOk}
             state={state}
+            live={liveState}
             onFind={onFind}
             planning={planning}
             plan={plan}
@@ -277,7 +319,10 @@ export default function App() {
         {tab === "evidence" && <EvidenceTab />}
       </Panel>
 
-      {selectedStation && (
+      {selected && source === "live" && liveState && (
+        <LiveStationCard id={selected} dark={dark} version={liveVersion} onClose={() => setSelected(null)} />
+      )}
+      {selectedStation && source === "replay" && (
         <StationSheet
           station={selectedStation}
           state={playback ? null : state}
@@ -288,11 +333,7 @@ export default function App() {
         />
       )}
 
-      <Legend
-        title={legendTitle}
-        streets={tab === "plan" && plan ? streets : null}
-        labels={liveMode ? ["Will overflow", "Will run empty", "OK"] : ["Surplus", "Deficit", "Balanced"]}
-      />
+      <Legend title={legendTitle} streets={tab === "plan" && plan ? streets : null} items={legendItems} />
     </main>
   );
 }

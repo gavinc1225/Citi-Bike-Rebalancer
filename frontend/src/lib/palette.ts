@@ -16,6 +16,7 @@ export interface MapPalette {
   surplus: string;
   deficit: string;
   balanced: string;
+  spare: string;
   stroke: string;
   route: string;
   walk: string;
@@ -28,6 +29,7 @@ export const PALETTE: Record<"light" | "dark", MapPalette> = {
     surplus: "#276EF1",
     deficit: "#E11900",
     balanced: "#AFAFAF",
+    spare: "#12A594",
     stroke: "#FFFFFF",
     route: "#000000",
     walk: "#6B6B6B",
@@ -38,6 +40,7 @@ export const PALETTE: Record<"light" | "dark", MapPalette> = {
     surplus: "#5B91F5",
     deficit: "#F0543C",
     balanced: "#7A7A7A",
+    spare: "#2DC4B2",
     stroke: "#141414",
     route: "#FFFFFF",
     walk: "#A6A6A6",

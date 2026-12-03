@@ -1,26 +1,16 @@
 import styles from "./Legend.module.css";
 
-export function Legend({
-  title,
-  streets,
-  labels = ["Surplus", "Deficit", "Balanced"],
-}: {
-  title: string;
-  streets: boolean | null;
-  labels?: [string, string, string];
-}) {
+export type LegendItem = { label: string; tone: "surplus" | "deficit" | "balanced" | "spare" };
+
+export function Legend({ title, streets, items }: { title: string; streets: boolean | null; items: LegendItem[] }) {
   return (
     <div className={styles.legend} aria-label="Map legend">
       <span className={styles.title}>{title}</span>
-      <span className={styles.item}>
-        <span className={`${styles.dot} ${styles.surplus}`} /> {labels[0]}
-      </span>
-      <span className={styles.item}>
-        <span className={`${styles.dot} ${styles.deficit}`} /> {labels[1]}
-      </span>
-      <span className={styles.item}>
-        <span className={`${styles.dot} ${styles.balanced}`} /> {labels[2]}
-      </span>
+      {items.map((it) => (
+        <span className={styles.item} key={it.label}>
+          <span className={`${styles.dot} ${styles[it.tone]}`} /> {it.label}
+        </span>
+      ))}
       {streets === false && <span className={styles.note}>Street paths unavailable · straight lines</span>}
     </div>
   );

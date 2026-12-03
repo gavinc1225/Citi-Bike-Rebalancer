@@ -2,6 +2,8 @@ import type {
   DayResponse,
   Evidence,
   GeocodeResponse,
+  LiveState,
+  LiveStationCard,
   Model,
   PlanRequest,
   PlanResponse,
@@ -39,8 +41,8 @@ export const api = {
   stations: () => request<Station[]>("/api/stations"),
   state: (at: string, window: number, model: Model, signal?: AbortSignal) =>
     request<StateResponse>(`/api/state?${qs({ at, window, model })}`, { signal }),
-  liveState: (window: number, signal?: AbortSignal) =>
-    request<StateResponse>(`/api/live/state?${qs({ window })}`, { signal }),
+  liveState: (signal?: AbortSignal) => request<LiveState>("/api/live/state", { signal }),
+  liveStation: (id: string) => request<LiveStationCard>(`/api/live/station/${encodeURIComponent(id)}`),
   profile: (id: string) => request<Profile>(`/api/station/${encodeURIComponent(id)}/profile`),
   plan: (body: PlanRequest, signal?: AbortSignal) =>
     request<PlanResponse>("/api/plan", {

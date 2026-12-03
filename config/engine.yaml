@@ -1,0 +1,47 @@
+# Station state engine settings. Defaults come from the team's spec; ask before changing any of them.
+timezone: America/New_York
+
+simulation:
+  runs: 200            # Monte Carlo runs per station
+  seed: 0
+  step_minutes: 15     # projection step
+  substeps: 3          # each step is split so arrivals and departures interleave
+
+audit:
+  stale_minutes: 10            # STALE if now - last_reported is longer than this
+  unaccounted_tolerance: 2     # UNACCOUNTED_DOCKS if abs(unaccounted) is larger than this
+  feed_max_age_seconds: 300    # whole feed older than this is not used at all
+
+pace:
+  operator_move_cutoff: 5      # one-interval change of this size or more is a truck/valet, not riders
+  clip_min: 0.3
+  clip_max: 1.5
+  prior_fraction: 0.10         # c = this share of a typical full day's expected activity
+  day_start_hour: 5            # live activity is counted from 5 am
+  min_coverage_minutes: 30     # below this much recorded history, pace stays at 1.0 ("typical")
+  interval_seconds: 60         # collector interval the expected-activity statistic is built for
+
+history:
+  shrink_m: 5                  # prior strength in trips: a bin with few observed trips leans on its role group
+  trim_days: 1                 # drop this many highest and lowest days per 15-minute bin
+
+labels:
+  missed_pickup_limit: 1.0     # needed_bikes: fewest bikes to add so expected missed pickups today <= this
+  missed_return_limit: 1.0     # docks_to_free: fewest bikes to remove so expected missed returns today <= this
+  spare_harm: 0.5              # spare_bikes: most bikes removable without raising missed pickups by more than this
+  urgent_hours: 3.0
+
+planner:
+  walk_kmh: 5.0
+  ride_kmh: 12.0
+  overhead_min: 1.0
+  max_walk_km: 1.0
+  moves: 10
+  pickup_harm_tolerance: 0.05  # a pickup may raise that station's expected missed pickups by at most this (simulation noise)
+  min_value: 0.05              # a move must cut expected missed trips by at least this
+
+live:
+  poll_seconds: 60             # never poll the feed faster than the feed's ttl
+  feed_urls:
+    - https://gbfs.citibikenyc.com/gbfs/en/
+    - https://gbfs.lyft.com/gbfs/2.3/bkn/en/

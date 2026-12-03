@@ -31,6 +31,15 @@ def setup() -> None:
 
 def data() -> None:
     run([tool("uv"), "run", "python", "-m", "pipeline.build"], BACKEND)
+    run([tool("uv"), "run", "python", "-m", "pipeline.history_build"], BACKEND)  # newest trip month -> 15-minute history
+
+
+def audit() -> None:
+    run([tool("uv"), "run", "python", "-m", "app.audit_report"], BACKEND)
+
+
+def collect() -> None:
+    run([tool("uv"), "run", "python", "-m", "app.collector"], BACKEND)
 
 
 def test() -> None:
@@ -43,9 +52,10 @@ def dev() -> None:
             [tool("uv"), "run", "uvicorn", "app.main:app", "--reload", "--port", "8000"], cwd=BACKEND
         ),
     ]
+    procs.append(subprocess.Popen([tool("uv"), "run", "python", "-m", "app.collector"], cwd=BACKEND))  # records the feed: powers pace
     if FRONTEND.exists():
         procs.append(subprocess.Popen([tool("npm"), "run", "dev"], cwd=FRONTEND))
-    print("backend  http://localhost:8000/docs\nfrontend http://localhost:5173")
+    print("backend  http://localhost:8000/docs\nfrontend http://localhost:5173\ncollector recording the live feed to data/live.sqlite")
     try:
         for p in procs:
             p.wait()
@@ -66,7 +76,7 @@ def stop_tree(proc: subprocess.Popen) -> None:
         proc.terminate()
 
 
-TASKS = {"setup": setup, "data": data, "dev": dev, "test": test}
+TASKS = {"setup": setup, "data": data, "dev": dev, "test": test, "audit": audit, "collect": collect}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in TASKS:

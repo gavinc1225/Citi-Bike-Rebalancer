@@ -1,5 +1,7 @@
 # Runtime dependencies for the Vercel Python function (api/index.py).
-# The API reads backend/app/runtime_data/runtime.json.gz with the standard library; pandas, numpy and
-# scikit-learn are only needed offline for `make data` (see backend/pyproject.toml).
+# Replay reads backend/app/runtime_data/runtime.json.gz with the standard library. The live engine adds numpy
+# (whole-day simulation) and pyyaml (config/engine.yaml). pandas and scikit-learn are only needed offline.
 fastapi==0.146.0
 tzdata
+numpy
+pyyaml

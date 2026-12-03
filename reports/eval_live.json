@@ -1,0 +1,96 @@
+{
+  "generated": "2026-12-02T21:41:56",
+  "trip_file": "JC-202610-citibike-tripdata.zip",
+  "eq11": {
+    "month": "2026-10",
+    "train_days": 29,
+    "test_days": [
+      30,
+      31
+    ],
+    "note": "MAE of 3-hour net flow (arrivals - departures) per station; lower is better",
+    "results": {
+      "2026-10-30 weekday 09-12": {
+        "pace": 0.86,
+        "stations": 108,
+        "mae_history": 1.912,
+        "mae_last_2_days": 2.333,
+        "mae_history_x_pace": 1.822
+      },
+      "2026-10-30 weekday 12-15": {
+        "pace": 0.95,
+        "stations": 108,
+        "mae_history": 2.02,
+        "mae_last_2_days": 2.144,
+        "mae_history_x_pace": 2.019
+      },
+      "2026-10-30 weekday 15-18": {
+        "pace": 1.09,
+        "stations": 108,
+        "mae_history": 3.196,
+        "mae_last_2_days": 3.565,
+        "mae_history_x_pace": 3.41
+      },
+      "2026-10-30 weekday 18-21": {
+        "pace": 1.1,
+        "stations": 108,
+        "mae_history": 3.379,
+        "mae_last_2_days": 4.111,
+        "mae_history_x_pace": 3.584
+      },
+      "2026-10-31 offday 09-12": {
+        "pace": 0.98,
+        "stations": 108,
+        "mae_history": 2.22,
+        "mae_last_2_days": 2.63,
+        "mae_history_x_pace": 2.223
+      },
+      "2026-10-31 offday 12-15": {
+        "pace": 1.08,
+        "stations": 108,
+        "mae_history": 2.491,
+        "mae_last_2_days": 2.829,
+        "mae_history_x_pace": 2.524
+      },
+      "2026-10-31 offday 15-18": {
+        "pace": 1.19,
+        "stations": 108,
+        "mae_history": 3.041,
+        "mae_last_2_days": 3.144,
+        "mae_history_x_pace": 3.097
+      },
+      "2026-10-31 offday 18-21": {
+        "pace": 1.27,
+        "stations": 108,
+        "mae_history": 2.605,
+        "mae_last_2_days": 2.931,
+        "mae_history_x_pace": 2.838
+      }
+    }
+  },
+  "feed": {
+    "station_snapshots": 4429,
+    "feed_updates": 41,
+    "calendar_days_recorded": 1,
+    "hours_recorded": 8.5,
+    "share_by_check": {
+      "NOT_INSTALLED": 0.0002,
+      "NOT_RENTING": 0.0002,
+      "NOT_RETURNING": 0.0002,
+      "NO_CAPACITY": 0.0002,
+      "NO_HISTORY": 0.0002,
+      "STALE": 0.0002
+    },
+    "operator_moves_per_day": {
+      "2026-12-02": 2
+    }
+  },
+  "eq9": {
+    "status": "pending",
+    "reason": "Not enough data yet: 1 calendar day(s) of snapshots recorded (8.5 h); needs at least 5 with the last 2 held out. Run `python -m app.collector` and re-run this script."
+  },
+  "eq10": {
+    "status": "pending",
+    "reason": "Not enough data yet: 1 calendar day(s) of snapshots recorded (8.5 h); needs at least 5 with the last 2 held out. Run `python -m app.collector` and re-run this script."
+  }
+}

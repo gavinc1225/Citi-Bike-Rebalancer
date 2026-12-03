@@ -106,6 +106,8 @@ function addLayers(map: MLMap, p: MapPalette) {
         p.surplus,
         "deficit",
         p.deficit,
+        "spare",
+        p.spare,
         p.balanced,
       ],
       "circle-opacity": ["match", ["get", "label"], "deficit", 0.85, 1],

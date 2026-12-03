@@ -97,6 +97,21 @@
   padding: 8px 10px;
 }
 
+.dotSpare {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-left: 6px;
+  background: var(--spare);
+}
+
+.stateBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .note {
   color: var(--text-2);
 }

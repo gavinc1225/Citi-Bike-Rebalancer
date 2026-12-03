@@ -1,5 +1,5 @@
 import { REPLAY_MAX, REPLAY_MIN, hourLabel } from "../lib/format";
-import type { GeocodeResult, Mode, Model, PlanResponse, Source, StateResponse, Totals } from "../types";
+import type { GeocodeResult, LiveState, Mode, Model, PlanResponse, Source, StateResponse, Totals } from "../types";
 import { BikeIcon, VanIcon } from "./icons";
 import styles from "./PlanTab.module.css";
 import { SearchBox } from "./SearchBox";
@@ -30,6 +30,7 @@ export interface PlanTabProps {
   onModel: (m: Model) => void;
   gbmOk: boolean;
   state: StateResponse | null;
+  live: LiveState | null;
 
   onFind: () => void;
   planning: boolean;
@@ -45,6 +46,10 @@ export interface PlanTabProps {
 const WINDOWS = [1, 3, 4] as const;
 
 function summary(t: Totals, mode: Mode): string {
+  if (t.missed_trips_avoided !== undefined) {
+    const n = t.missed_trips_avoided;
+    return `${t.moves} move${t.moves === 1 ? "" : "s"} · ${t.km.toFixed(1)} km · ~${Math.round(t.minutes)} min · avoids about ${n.toFixed(1)} missed trips today`;
+  }
   const unit = mode === "van" ? "stop" : "move";
   const fix = mode === "van" ? `delivers ${t.bikes_fixed} bikes` : `fixes ${t.bikes_fixed} bikes of imbalance`;
   return `${t.moves} ${unit}${t.moves === 1 ? "" : "s"} · ${t.km.toFixed(1)} km · ~${Math.round(t.minutes)} min · ${fix}`;
@@ -140,7 +145,8 @@ export function PlanTab(p: PlanTabProps) {
         )}
       </div>
 
-      <StateLine state={p.state} />
+      <StateLine state={p.state} live={p.live} source={p.source} />
+      {p.source === "replay" && <p className={styles.liveNote}>Replay: a simulation of Sept 2026, not today&apos;s conditions.</p>}
 
       <button type="button" className={styles.primary} onClick={p.onFind} disabled={!p.hasStart || p.planning}>
         {p.planning ? "Finding moves…" : "Find best moves"}
@@ -206,21 +212,27 @@ export function PlanTab(p: PlanTabProps) {
   );
 }
 
-function StateLine({ state }: { state: StateResponse | null }) {
-  if (!state) return <Skeleton height={18} width="70%" />;
-  if (state.source === "live") {
+function StateLine({ state, live, source }: { state: StateResponse | null; live: LiveState | null; source: Source }) {
+  if (source === "live") {
+    if (!live) return <Skeleton height={18} width="70%" />;
     return (
-      <p className={styles.stateLine}>
-        <span className={styles.dotSurplus} aria-hidden="true" /> {state.counts.surplus} will overflow
-        <span className={styles.dotDeficit} aria-hidden="true" /> {state.counts.deficit} will run empty
-        <span className={styles.dotBalanced} aria-hidden="true" /> {state.counts.balanced} OK
-        <span className={styles.note}>
-          {" "}· live feed {Math.round(state.feed_age_s ?? 0)} s old
-          {state.excluded_stations ? ` · ${state.excluded_stations} stations skipped (not reporting)` : ""}
-        </span>
-      </p>
+      <div className={styles.stateBlock}>
+        <p className={styles.stateLine}>
+          <span className={styles.dotDeficit} aria-hidden="true" /> {live.counts["Will run out"]} will run out
+          <span className={styles.dotSurplus} aria-hidden="true" /> {live.counts["Will fill up"]} will fill up
+          <span className={styles.dotSpare} aria-hidden="true" /> {live.counts["Has spare"]} have spare
+        </p>
+        <p className={styles.stateLine}>
+          <strong>As of {live.as_of_label}.</strong> {live.pace.label}
+        </p>
+        <p className={styles.stateLine}>
+          Forecast: {live.forecast_source} · live feed {Math.round(live.feed_age_s)} s old
+          {live.excluded_stations ? ` · ${live.excluded_stations} stations skipped (data checks)` : ""}
+        </p>
+      </div>
     );
   }
+  if (!state) return <Skeleton height={18} width="70%" />;
   const fellBack = state.model_requested === "gbm" && state.model_used === "hist";
   return (
     <p className={styles.stateLine}>

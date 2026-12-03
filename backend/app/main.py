@@ -15,7 +15,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app import forecast, live, sources
+from app import audit, clock, config, dayplanner, engine, forecast, history, invariants, live, sources, store
+from app import pace as pace_mod
 from app.constants import DEFAULT_MAX_WALK_KM, LABEL_THRESHOLD, is_offday
 from app.data import load
 from app.geo import haversine_km
@@ -148,8 +149,8 @@ def _live_sources(snap: live.LiveSnapshot) -> dict:
     # it is used only as a labelled historical demand prior (see docs/a3, risk R2).
     out["sources_restricted"] = [{
         "id": sources.TRIP_DATA.source_id,
-        "title": sources.TRIP_DATA.title,
-        "reason": "period 2026-09 differs from a live request: used only as a labelled historical demand prior",
+        "title": f"Citi Bike JC trip data, {history.load().month_name()}",
+        "reason": f"period {history.load().meta['month']} differs from a live request: used only as a labelled historical demand prior",
     }]
     return out
 
@@ -181,7 +182,11 @@ def state(
         for sid, r in fc.rows.items()
     ]
     counts = fc.counts()
+    rc = clock.replay_clock(fc.hours[0])
     return {
+        "mode": "replay",
+        "as_of": rc.iso,
+        "as_of_label": rc.label,
         "at": fc.hours[0].isoformat(),
         "window": window,
         "model_requested": model,
@@ -194,44 +199,92 @@ def state(
     }
 
 
+def _current_pace(h: history.History, clk: clock.Clock, day_type: str) -> pace_mod.Pace:
+    """Today's pace from the SQLite recordings, or 1.0 ("typical") where none exist (e.g. serverless hosting)."""
+    if not store.DB_PATH.exists():
+        return pace_mod.Pace(day_type=day_type, reason="no live recordings on this server")
+    try:
+        con = store.connect()
+        day_start = clk.as_of.replace(hour=config.cfg().pace.day_start_hour, minute=0, second=0, microsecond=0)
+        series = store.all_series(con, int(day_start.timestamp()), int(clk.as_of.timestamp()))
+        p = pace_mod.pace_from_series(series, h, clk.as_of, day_type)
+        for sid, ts, delta in p.operator_moves:
+            store.log_operator_move(con, ts, sid, delta)
+        con.close()
+        return p
+    except Exception as exc:  # a broken store must never break the app
+        return pace_mod.Pace(day_type=day_type, reason=f"live recordings unreadable ({type(exc).__name__})")
+
+
+def _engine_result(context: str) -> tuple[engine.EngineResult, live.LiveSnapshot]:
+    snap = _live_or_503(context)
+    clk = clock.live_clock()
+    h = history.load()
+    day_type = config.day_type(clk.as_of.date())
+    return engine.evaluate(snap, h, clk, _current_pace(h, clk, day_type)), snap
+
+
 @app.get("/api/live/state")
-def live_state(window: int = Query(3, ge=1, le=12)) -> dict:
-    """Live GBFS inventory combined with the forecast flow: which stations will overflow / run empty."""
-    snap = _live_or_503("live_state")
-    fc = forecast.live_forecast(snap, forecast.now_ny(), window)
-    rows = [
-        {
-            "id": sid,
-            "forecast_net": _num(r.net),
-            "forecast_dep": _num(r.dep),
-            "forecast_arr": _num(r.arr),
-            "need": r.need,
-            "label": r.label,
-            "actual_net": None,
-            "bikes": r.bikes,
-            "docks": r.docks,
-            "capacity": r.capacity,
-            "expected_bikes": _num(r.expected_bikes) if r.expected_bikes is not None else None,
-            "usable": r.usable,
-            "excluded_reason": r.excluded_reason,
-        }
-        for sid, r in fc.rows.items()
-    ]
-    return {
+def live_state() -> dict:
+    """Every station's state: live counts + newest history x today's pace, projected through midnight."""
+    res, snap = _engine_result("live_state")
+    stations = [engine.summary(res, sid) for sid in res.states]
+    resp = {
         "source": "live",
-        "at": fc.hours[0].isoformat(),
-        "window": window,
-        "model_requested": "hist",
-        "model_used": "hist",
-        "gbm_available": False,
-        "has_actual": False,
-        "threshold": LABEL_THRESHOLD,
-        "counts": fc.counts(),
+        "mode": "live",
+        "as_of": res.clock.iso,
+        "as_of_label": res.clock.label,
+        "day_type": res.day_type,
+        "forecast_source": res.history.source_label(res.day_type),
+        "pace": res.pace.to_dict(res.history),
+        "counts": res.counts(),
         "feed_age_s": round(snap.feed_age_s, 1),
         "feed_updated": snap.last_updated,
         "excluded_stations": len(snap.excluded),
-        "stations": rows,
+        "audit": audit.summarize(snap.stations),
+        "stations": stations,
         **_live_sources(snap),
+    }
+    return invariants.enforce_state(resp)
+
+
+@app.get("/api/live/station/{station_id}")
+def live_station(station_id: str) -> dict:
+    """One station's card: numbers now, today's pace, the rest of today, the decision, and data checks."""
+    res, _ = _engine_result("live_station")
+    if station_id not in res.states:
+        raise HTTPException(404, f"unknown station {station_id}")
+    actual: list[dict] = []
+    if store.DB_PATH.exists():
+        try:
+            con = store.connect()
+            day_start = res.clock.as_of.replace(hour=0, minute=0, second=0, microsecond=0)
+            actual = [{"t": datetime.fromtimestamp(t, res.clock.as_of.tzinfo).isoformat(timespec="minutes"), "bikes": b}
+                      for t, b, _bd, _fl in store.series(con, station_id, int(day_start.timestamp()), int(res.clock.as_of.timestamp()))]
+            con.close()
+        except Exception:
+            actual = []
+    out = engine.detail(res, station_id, actual)
+    bad = invariants.check_station(out, out["as_of"])
+    if bad and invariants.strict():
+        raise invariants.InvariantViolation(bad)
+    if bad:
+        invariants.quarantine(out, bad)
+    return out
+
+
+@app.get("/api/audit")
+def audit_report() -> dict:
+    """Data checks across the live feed: counts by check code, plus every station with its checks."""
+    snap = _live_or_503("audit")
+    return {
+        "as_of": clock.live_clock().iso,
+        "feed_age_s": round(snap.feed_age_s, 1),
+        "counts": audit.summarize(snap.stations),
+        "stations": [
+            {"id": sid, "name": st.name or sid, "checks": [c.to_dict() for c in st.checks]}
+            for sid, st in snap.stations.items() if st.checks
+        ],
     }
 
 
@@ -304,7 +357,19 @@ def evidence() -> dict:
 @app.get("/api/system")
 def system() -> dict:
     b = load()
-    return {"daily": b.daily, "hourly": b.hourly}
+    out = {"daily": b.daily, "hourly": b.hourly}
+    try:
+        h = history.load()
+        clk = clock.live_clock()
+        out["engine"] = {
+            "as_of": clk.iso,
+            "config": config.raw(),
+            "history": h.meta,
+            "pace": _current_pace(h, clk, config.day_type(clk.as_of.date())).to_dict(h),
+        }
+    except Exception as exc:  # the Activity tab must still work if the new history is missing
+        out["engine"] = {"error": f"{type(exc).__name__}: {exc}"}
+    return out
 
 
 # ------------------------------------------------------------------------- planning
@@ -445,6 +510,88 @@ def _first_move_line(m: Move, need: dict[str, int], fc: forecast.WindowForecast)
     )
 
 
+def _live_plan(req: PlanRequest) -> dict:
+    """Plan from the whole-day engine: moves are scored by the missed trips they avoid for the rest of today."""
+    res, snap = _engine_result("plan")
+    states = res.states
+    start = (req.lat, req.lng)
+    if req.mode == "van":
+        raise HTTPException(422, "Van mode is not available with live data yet; use rider mode.")
+    moves = dayplanner.plan_day(states, start, req.moves, req.max_walk_km)
+    steps = dayplanner.day_steps(moves, states)
+    coords = {sid: (st.live.lat, st.live.lng) for sid, st in states.items() if st.proj is not None}
+    need = {}
+    for sid, st in states.items():
+        if st.proj is None:
+            continue
+        if st.live.can_pickup and st.decision.label in ("Has spare", "Will fill up"):
+            need[sid] = max(st.decision.spare_bikes, st.decision.docks_to_free)
+        elif st.live.can_dropoff and st.decision.label == "Will run out":
+            need[sid] = -st.decision.needed_bikes
+    near = plan_nearest_first(start, need, coords, req.moves)
+    value, near_value = dayplanner.evaluate_moves(states, moves), dayplanner.evaluate_moves(states, near)
+
+    def names(sid: str) -> str:
+        return states[sid].live.name or sid
+
+    def sd(step: Step) -> dict:
+        return {**step.to_dict(), "from_name": names(step.from_) if step.from_ else None, "to_name": names(step.to)}
+
+    def totals(st: list[Step], n: int, v: float) -> dict:
+        t = _totals(st)
+        t.update(moves=n, bikes_fixed=n, missed_trips_avoided=round(v, 2))
+        return t
+
+    summaries = {sid: engine.summary(res, sid) for sid in states}
+    explanation = [
+        f"As of {res.clock.label}: {res.counts()['Will run out']} stations will run out of bikes and "
+        f"{res.counts()['Will fill up']} will fill up before midnight.",
+        f"Forecast: {res.history.source_label(res.day_type)} scaled by today's pace ({res.pace.label(res.history)}).",
+    ]
+    if moves:
+        m = moves[0]
+        p, t = states[m.pickup], states[m.dropoff]
+        explanation.append(
+            f"First move: take a bike from {names(m.pickup)} ({p.live.bikes} bikes now; {p.decision.chip.lower()}) to "
+            f"{names(m.dropoff)} ({t.decision.reason.split(';')[0].rstrip('.')}). Avoids about {m.value:.1f} missed trips today."
+        )
+        explanation.append(
+            f"Value per minute: avoids about {value:.1f} missed trips today in ~{sum(x.minutes for x in steps):.0f} min. "
+            f"Nearest-first would avoid about {near_value:.1f}."
+        )
+    empty_reason = None if moves else "No moves needed right now"
+    if not moves and not any(st.decision.label in ("Will run out", "Will fill up") for st in states.values()):
+        empty_reason = "No moves needed right now: no station is expected to run out or fill up today."
+    elif not moves:
+        empty_reason = ("No moves needed right now that help within your walking distance. Some stations will "
+                        "run out or fill up, but no move near you reduces missed trips.")
+    resp = {
+        "mode": req.mode, "source": "live", "model_used": "hist", "as_of": res.clock.iso, "as_of_label": res.clock.label,
+        "at": res.clock.iso, "window": req.window, "start": {"lat": req.lat, "lng": req.lng}, "has_actual": False,
+        "reliability": _plan_reliability(res), "pace": res.pace.to_dict(res.history),
+        "feed_age_s": round(snap.feed_age_s, 1), "excluded_stations": len(snap.excluded), **_live_sources(snap),
+        "steps": [sd(x) for x in steps], "totals": totals(steps, len(moves), value),
+        "comparison": {"name": "nearest-first", "steps": [sd(x) for x in dayplanner.day_steps(near, states)],
+                       "totals": totals(dayplanner.day_steps(near, states), len(near), near_value)},
+        "explanation": explanation, "empty_reason": empty_reason,
+    }
+    bad = invariants.check_plan(resp, summaries)
+    if bad and invariants.strict():
+        raise invariants.InvariantViolation(bad)
+    _log_event(kind="plan", source="live", mode=req.mode, status=200, moves=len(moves), empty_reason=empty_reason,
+               feed_age_s=resp["feed_age_s"], pace=round(res.pace.value, 2), pace_source=res.pace.source)
+    return resp
+
+
+def _plan_reliability(res: engine.EngineResult) -> dict:
+    base = _reliability(res.clock.as_of.replace(tzinfo=None))
+    if res.pace.source != "live":
+        base = {**base, "note": base["note"] + " Today's pace is not measured on this server, so the forecast assumes a typical day."}
+        if base["level"] == "higher":
+            base["level"] = "medium"
+    return base
+
+
 @app.post("/api/plan")
 def plan(req: PlanRequest) -> dict:
     if not in_service_area(req.lat, req.lng):
@@ -457,12 +604,9 @@ def plan(req: PlanRequest) -> dict:
         req.at = _check_at(req.at)
         req.window = _replay_window(req.at, req.window)
     if req.source == "live":
-        snap = _live_or_503("plan")
-        fc = forecast.live_forecast(snap, forecast.now_ny(), req.window)
-        meta = {"feed_age_s": round(snap.feed_age_s, 1), "excluded_stations": len(snap.excluded), **_live_sources(snap)}
-    else:
-        fc = forecast.forecast_window(req.at, req.window, req.model)
-        meta = sources.describe([sources.TRIP_DATA], sources.REGION, REPLAY_PERIOD)
+        return _live_plan(req)
+    fc = forecast.forecast_window(req.at, req.window, req.model)
+    meta = sources.describe([sources.TRIP_DATA], sources.REGION, REPLAY_PERIOD)
     need = fc.need()
     body = _van_plan(req, fc, need) if req.mode == "van" else _rider_plan(req, fc, need)
     _log_event(
@@ -473,6 +617,8 @@ def plan(req: PlanRequest) -> dict:
     return {
         "mode": req.mode,
         "source": req.source,
+        "as_of": clock.replay_clock(fc.hours[0]).iso,
+        "as_of_label": clock.replay_clock(fc.hours[0]).label,
         "model_used": fc.model_used,
         "at": fc.hours[0].isoformat(),
         "window": req.window,

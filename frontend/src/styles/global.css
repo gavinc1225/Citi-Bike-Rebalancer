@@ -11,6 +11,7 @@
   --deficit: #e11900;
   --deficit-soft: rgba(225, 25, 0, 0.85);
   --balanced: #afafaf;
+  --spare: #12a594;
   --route: #000000;
   --walk: #6b6b6b;
   --compare: #9a9a9a;
@@ -36,6 +37,7 @@
     --deficit: #f0543c;
     --deficit-soft: rgba(240, 84, 60, 0.85);
     --balanced: #7a7a7a;
+    --spare: #2dc4b2;
     --route: #ffffff;
     --walk: #a6a6a6;
     --compare: #6b6b6b;

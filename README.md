@@ -1,12 +1,16 @@
 # Citi Bike Rebalancer
 
-**Which bikes should I move, and where?** Pick a spot in Jersey City or Hoboken, and the app plans the moves that fix the most station imbalance per minute you travel.
+**Which bikes should I move, and where?** Pick a spot in Jersey City or Hoboken, and the app plans the moves that fix the most station imbalance per minute you travel. It reads Citi Bike's **live station feed**, so it knows how many bikes and free docks each station has right now, and combines that with September 2026 trip patterns to predict which stations will overflow or run empty.
 
 ### 👉 [Open the app: citi-bike-rebalancer.vercel.app](https://citi-bike-rebalancer.vercel.app)
 
 Nothing to install. It works in any browser, on desktop or phone.
 
-[![The app planning 10 moves from Grove St PATH](docs/img/plan.jpg)](https://citi-bike-rebalancer.vercel.app)
+[![Live mode: a plan from Exchange Place](docs/a3/img/live-plan.jpg)](https://citi-bike-rebalancer.vercel.app)
+
+Switch to **Replay Sept 2026** to see the original replay, which can be scored against what really happened:
+
+![Replay mode: 10 moves from Grove St PATH](docs/img/plan.jpg)
 
 ## How to use it
 
@@ -18,7 +22,7 @@ Nothing to install. It works in any browser, on desktop or phone.
 </tr>
 </table>
 
-🔵 **Surplus**: too many bikes, pick one up  🔴 **Deficit**: too few, drop one off  ⚪ **Balanced**
+🔵 **Will overflow** (live) / surplus (replay): pick a bike up  🔴 **Will run empty** / deficit: drop one off  ⚪ **OK** / balanced
 
 ## How it works
 
@@ -26,12 +30,17 @@ Nothing to install. It works in any browser, on desktop or phone.
 %%{init: {"theme": "neutral"}}%%
 flowchart LR
     T[("106,617 trips<br>Sept 2026")] --> F["Forecast<br>bikes in / out per station"]
-    F --> L{"Label<br>±3 bikes"}
-    L -- surplus --> P["Planner<br>best move per minute"]
-    L -- deficit --> P
+    G[("Live Citi Bike feed<br>bikes, docks, capacity")] --> E{"Eligible?<br>fresh, verified, in scope"}
+    E -- yes --> L["Need per station<br>capped by real stock"]
+    E -- "no: stale or down" --> R["Fall back to<br>Sept replay"]
+    F --> L
+    L --> P["Planner<br>best move per minute"]
+    R --> P
     Y["Your location"] --> P
-    P --> M["Map + step list"]
+    P --> M["Map + step list<br>+ reliability notice"]
 ```
+
+The live feed updates about once a minute and arrives roughly 1–2 minutes behind. Details are in the [A3 report](docs/a3/CSCI4150_A3_Citi_Bike_Rebalancer.pdf).
 
 ## The AI inside
 
@@ -48,7 +57,9 @@ flowchart LR
 | 7 | Plan explanations | Templates (no LLM) |
 | 8 | LLM / RAG | Not used, on purpose |
 
-## Results
+## Results (held-out week, Sept 24–30)
+
+On weekday mornings, **95.8%** of planned moves helped, against **72.8%** for nearest-first (106 start points). Weekends are much weaker (about 1 in 3), so those plans carry a *Lower confidence* notice.
 
 ```mermaid
 %%{init: {"xyChart": {"width": 640, "height": 260}, "themeVariables": {"xyChart": {"plotColorPalette": "#276EF1"}}}}%%
@@ -67,6 +78,30 @@ xychart-beta
     y-axis "Mean abs. error (bikes)" 0 --> 5
     bar [4.81, 2.39, 2.32, 2.31]
 ```
+
+## Safety and honesty
+
+| The app will... | Because |
+|---|---|
+| Refuse live data older than 5 minutes and say so | Stale counts send riders to empty stations |
+| Never ask for more bikes than a station holds, or more docks than are free | Found in testing: Grove St PATH was forecast +78 but holds only 42 |
+| Refuse out-of-area searches ("times square") | The original search answered 9 of 10 with a station; now 0 of 10 |
+| Show a *Lower confidence* notice on weekends and off-peak plans | Only about 1 in 3 of those moves helped |
+| Never log your location | Checked by a test |
+
+It is an advisory tool: check the station before moving a bike, and don't use it to dispatch vehicles (van mode is untested).
+
+## Live station state engine
+
+Live mode now runs one engine from a single clock (`as_of`): the newest trip month gives 15-minute history profiles, the live GBFS feed gives the starting point (after data checks), and a 200-run whole-day simulation bounded by each station's real capacity gives a decision for every station: **Will run out**, **Will fill up**, **Has spare** or **Leave alone**. The planner picks moves by value per minute, scored by how many missed trips they avoid today. The map, station cards and plan all read the same numbers, and a consistency check blocks any station whose numbers disagree.
+
+- Thresholds live in `config/engine.yaml`. Changing a default is a team decision.
+- `cd backend && uv run python -m app.collector` records snapshots (every 60 s) so today's pace can be measured; without it (e.g. on Vercel) pace stays "typical".
+- `make audit` writes `reports/feed_audit.md`; `uv run python ../research/eval_live.py` writes `reports/eval_live.md`. Live-alert evaluations wait for 5+ days of snapshots.
+
+## Evaluation and risk review (A3)
+
+The full course report, with the risk register, failure analysis, system card and readiness decision, is in [`docs/a3/`](docs/a3/README.md): [CSCI4150_A3_Citi_Bike_Rebalancer.pdf](docs/a3/CSCI4150_A3_Citi_Bike_Rebalancer.pdf). Regenerate every number with `cd backend && uv run python -m evaluation.run_eval`.
 
 ## More screens
 
