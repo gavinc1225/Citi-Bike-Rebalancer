@@ -4,6 +4,8 @@
 
 ### 👉 [Open the app: citi-bike-rebalancer.vercel.app](https://citi-bike-rebalancer.vercel.app)
 
+[https://drive.google.com/file/d/1qqKfmSBgIQv-jCqzhTjbCnNdfoK8e-5f/view](https://drive.google.com/file/d/1qqKfmSBgIQv-jCqzhTjbCnNdfoK8e-5f/view)
+
 Nothing to install. It works in any browser, on desktop or phone.
 
 [![Live mode: a plan from Exchange Place](docs/a3/img/live-plan.jpg)](https://citi-bike-rebalancer.vercel.app)
